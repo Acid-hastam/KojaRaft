@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360" width="420" height="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="shadow2" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Container -->
+  <rect x="20" y="20" width="380" height="320" rx="12" fill="#111319" stroke="rgba(255,255,255,0.08)" stroke-width="1" filter="url(#shadow2)"/>
+
+  <!-- Row Header -->
+  <g transform="translate(20, 20)">
+    <rect x="0" y="0" width="380" height="50" rx="12 12 0 0" fill="#141720"/>
+    <circle cx="28" cy="25" r="10" fill="#1db954" opacity="0.9"/>
+    <text x="46" y="29" fill="#f8fafc" font-size="13" font-weight="600">Spotify.exe</text>
+    <rect x="124" y="20" width="28" height="14" rx="3" fill="rgba(56,189,248,0.15)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+    <text x="138" y="30" fill="#38bdf8" font-size="8" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">VPN</text>
+
+    <!-- Speed -->
+    <text x="340" y="23" fill="#38bdf8" font-size="12" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 1.4 MB/s  <tspan fill="#2dd4bf">↑ 42 KB/s</tspan></text>
+    <text x="340" y="37" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">451 MB</text>
+    <!-- Chevron Open -->
+    <polyline points="352,24 356,28 360,24" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="0" y1="50" x2="380" y2="50" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  </g>
+
+  <!-- Expanded Drawer Content -->
+  <g transform="translate(20, 70)">
+    <rect x="0" y="0" width="380" height="270" rx="0 0 12 12" fill="#090a0e"/>
+
+    <!-- Metadata Subtitle -->
+    <text x="16" y="22" fill="#94a3b8" font-size="10" font-family="ui-monospace, monospace">PID <tspan fill="#f1f5f9" font-weight="600">13392</tspan> • <tspan fill="#f1f5f9">4</tspan> active sockets</text>
+    <rect x="272" y="10" width="92" height="16" rx="4" fill="rgba(56,189,248,0.15)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+    <text x="318" y="22" fill="#38bdf8" font-size="8" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">VPN TUNNELED</text>
+
+    <!-- Path Box -->
+    <rect x="16" y="32" width="348" height="20" rx="4" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+    <text x="24" y="46" fill="#64748b" font-size="9" font-family="ui-monospace, monospace">C:\Users\Amir\AppData\Roaming\Spotify\Spotify.exe</text>
+
+    <!-- Endpoint Item 1 (With Copied notification demonstration) -->
+    <g transform="translate(16, 62)">
+      <rect x="0" y="0" width="348" height="26" rx="5" fill="#111319" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+      <circle cx="12" cy="13" r="3" fill="#38bdf8"/>
+      <text x="22" y="17" fill="#38bdf8" font-size="10" font-weight="600" font-family="ui-monospace, monospace">34.158.xxx.xxx:80</text>
+      <!-- Copied Tag -->
+      <rect x="156" y="5" width="56" height="16" rx="3" fill="rgba(56,189,248,0.2)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+      <text x="184" y="16" fill="#38bdf8" font-size="8" font-weight="700" text-anchor="middle">✓ Copied!</text>
+      <!-- Tag on Right -->
+      <text x="336" y="17" fill="#64748b" font-size="9" font-family="ui-monospace, monospace" text-anchor="end"><tspan fill="#38bdf8" font-weight="700">VPN</tspan> • ESTABLISHED</text>
+    </g>
+
+    <!-- Endpoint Item 2 -->
+    <g transform="translate(16, 94)">
+      <rect x="0" y="0" width="348" height="26" rx="5" fill="#111319" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <circle cx="12" cy="13" r="3" fill="#38bdf8"/>
+      <text x="22" y="17" fill="#38bdf8" font-size="10" font-weight="500" font-family="ui-monospace, monospace">35.186.xxx.xxx:443</text>
+      <text x="336" y="17" fill="#64748b" font-size="9" font-family="ui-monospace, monospace" text-anchor="end"><tspan fill="#38bdf8" font-weight="700">VPN</tspan> • ESTABLISHED</text>
+    </g>
+
+    <!-- Endpoint Item 3 -->
+    <g transform="translate(16, 126)">
+      <rect x="0" y="0" width="348" height="26" rx="5" fill="#111319" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <circle cx="12" cy="13" r="3" fill="#38bdf8"/>
+      <text x="22" y="17" fill="#38bdf8" font-size="10" font-weight="500" font-family="ui-monospace, monospace">34.160.xxx.xxx:443</text>
+      <text x="336" y="17" fill="#64748b" font-size="9" font-family="ui-monospace, monospace" text-anchor="end"><tspan fill="#38bdf8" font-weight="700">VPN</tspan> • ESTABLISHED</text>
+    </g>
+
+    <!-- Endpoint Item 4 -->
+    <g transform="translate(16, 158)">
+      <rect x="0" y="0" width="348" height="26" rx="5" fill="#111319" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <circle cx="12" cy="13" r="3" fill="#38bdf8"/>
+      <text x="22" y="17" fill="#38bdf8" font-size="10" font-weight="500" font-family="ui-monospace, monospace">104.18.xxx.xxx:443</text>
+      <text x="336" y="17" fill="#64748b" font-size="9" font-family="ui-monospace, monospace" text-anchor="end"><tspan fill="#38bdf8" font-weight="700">VPN</tspan> • ESTABLISHED</text>
+    </g>
+  </g>
+</svg>

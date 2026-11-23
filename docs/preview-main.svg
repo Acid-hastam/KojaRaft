@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 580" width="420" height="580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="116%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Window Container -->
+  <rect x="20" y="20" width="380" height="540" rx="14" fill="#090A0E" stroke="rgba(255,255,255,0.08)" stroke-width="1" filter="url(#shadow)"/>
+
+  <!-- TitleBar -->
+  <path d="M 20 34 Q 20 20 34 20 L 386 20 Q 400 20 400 34 L 400 56 L 20 56 Z" fill="#090A0E"/>
+  <line x1="20" y1="56" x2="400" y2="56" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+
+  <!-- Radar Icon -->
+  <circle cx="38" cy="38" r="7" fill="url(#cyanGlow)" opacity="0.6"/>
+  <circle cx="38" cy="38" r="3" fill="#38bdf8"/>
+  <path d="M 32 34 A 6 6 0 0 0 32 42" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 44 34 A 6 6 0 0 1 44 42" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Title Text -->
+  <text x="50" y="42" fill="#f1f5f9" font-size="13" font-weight="700" letter-spacing="-0.3">KojaRaft<tspan fill="#38bdf8">?!</tspan></text>
+
+  <!-- Window Controls -->
+  <g fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round">
+    <!-- Reset -->
+    <path d="M 334 35 A 4 4 0 1 1 330 38" />
+    <polyline points="334,33 334,36 331,36"/>
+    <!-- Minimize -->
+    <line x1="352" y1="38" x2="360" y2="38"/>
+    <!-- Close -->
+    <line x1="376" y1="34" x2="384" y2="42"/>
+    <line x1="384" y1="34" x2="376" y2="42"/>
+  </g>
+
+  <!-- Speed Ticker Pill -->
+  <rect x="30" y="66" width="360" height="40" rx="8" fill="#111319" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">
+    <!-- Download -->
+    <text x="44" y="91" fill="#38bdf8">↓ 1.4 MB/s</text>
+    <!-- Upload -->
+    <text x="136" y="91" fill="#2dd4bf">↑ 84 KB/s</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#64748b" text-anchor="end">
+    <text x="376" y="91">109 MB <tspan fill="#38bdf8" font-weight="600">• 14 act</tspan></text>
+  </g>
+
+  <!-- Filter Bar -->
+  <!-- Search Input -->
+  <rect x="30" y="116" width="220" height="26" rx="6" fill="#141720" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+  <circle cx="42" cy="129" r="3.5" fill="none" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="45" y1="132" x2="48" y2="135" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="54" y="133" fill="#64748b" font-size="11">Search apps...</text>
+
+  <!-- Filter Pills -->
+  <rect x="256" y="116" width="134" height="26" rx="6" fill="#141720" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+  <!-- All (Active) -->
+  <rect x="258" y="118" width="36" height="22" rx="4" fill="rgba(255,255,255,0.1)"/>
+  <text x="276" y="133" fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle">All</text>
+  <text x="312" y="133" fill="#64748b" font-size="10" font-weight="500" text-anchor="middle">VPN</text>
+  <text x="358" y="133" fill="#64748b" font-size="10" font-weight="500" text-anchor="middle">DIR</text>
+
+  <!-- Process List Container -->
+  <rect x="30" y="152" width="360" height="376" rx="8" fill="#111319" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+
+  <!-- Table Sub-Header -->
+  <rect x="30" y="152" width="360" height="24" rx="8 8 0 0" fill="#141720"/>
+  <line x1="30" y1="176" x2="390" y2="176" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+  <text x="40" y="168" fill="#64748b" font-size="10" font-weight="600" font-family="ui-monospace, monospace" letter-spacing="0.5">APPLICATION</text>
+  <text x="372" y="168" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace" letter-spacing="0.5" text-anchor="end">TOTAL DATA (MAX) <tspan fill="#38bdf8">DATA ↓</tspan></text>
+
+  <!-- Row 1: Spotify -->
+  <g transform="translate(30, 176)">
+    <circle cx="20" cy="20" r="9" fill="#1db954" opacity="0.9"/>
+    <text x="36" y="24" fill="#f8fafc" font-size="12" font-weight="600">Spotify.exe</text>
+    <!-- VPN Badge -->
+    <rect x="108" y="15" width="28" height="13" rx="3" fill="rgba(56,189,248,0.15)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+    <text x="122" y="24" fill="#38bdf8" font-size="8" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">VPN</text>
+    <!-- Speeds & Total -->
+    <text x="338" y="19" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 860 KB/s  <tspan fill="#2dd4bf">↑ 32 KB/s</tspan></text>
+    <text x="338" y="32" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">451 MB</text>
+    <!-- Chevron -->
+    <polyline points="350,18 353,21 356,18" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="0" y1="40" x2="360" y2="40" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+  </g>
+
+  <!-- Row 2: Telegram -->
+  <g transform="translate(30, 216)">
+    <circle cx="20" cy="20" r="9" fill="#229ed9" opacity="0.9"/>
+    <text x="36" y="24" fill="#f8fafc" font-size="12" font-weight="600">Telegram.exe</text>
+    <!-- VPN Badge -->
+    <rect x="120" y="15" width="28" height="13" rx="3" fill="rgba(56,189,248,0.15)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+    <text x="134" y="24" fill="#38bdf8" font-size="8" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">VPN</text>
+    <!-- Speeds & Total -->
+    <text x="338" y="19" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 340 KB/s  <tspan fill="#2dd4bf">↑ 18 KB/s</tspan></text>
+    <text x="338" y="32" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">182 MB</text>
+    <!-- Chevron -->
+    <polyline points="350,18 353,21 356,18" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="0" y1="40" x2="360" y2="40" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+  </g>
+
+  <!-- Row 3: steam.exe (DIRECT) -->
+  <g transform="translate(30, 256)">
+    <circle cx="20" cy="20" r="9" fill="#171a21" stroke="#64748b" stroke-width="1"/>
+    <text x="36" y="24" fill="#f8fafc" font-size="12" font-weight="600">steam.exe</text>
+    <!-- DIR Badge -->
+    <rect x="100" y="15" width="26" height="13" rx="3" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+    <text x="113" y="24" fill="#94a3b8" font-size="8" font-weight="600" font-family="ui-monospace, monospace" text-anchor="middle">DIR</text>
+    <!-- Speeds & Total -->
+    <text x="338" y="19" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 120 KB/s  <tspan fill="#2dd4bf">↑ 8 KB/s</tspan></text>
+    <text x="338" y="32" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">84.2 MB</text>
+    <!-- Chevron -->
+    <polyline points="350,18 353,21 356,18" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="0" y1="40" x2="360" y2="40" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+  </g>
+
+  <!-- Row 4: steamwebhelper.exe (DIRECT) -->
+  <g transform="translate(30, 296)">
+    <circle cx="20" cy="20" r="9" fill="#171a21" stroke="#64748b" stroke-width="1"/>
+    <text x="36" y="24" fill="#f8fafc" font-size="12" font-weight="600">steamwebhelper.exe</text>
+    <!-- DIR Badge -->
+    <rect x="162" y="15" width="26" height="13" rx="3" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+    <text x="175" y="24" fill="#94a3b8" font-size="8" font-weight="600" font-family="ui-monospace, monospace" text-anchor="middle">DIR</text>
+    <!-- Speeds & Total -->
+    <text x="338" y="19" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 45 KB/s  <tspan fill="#64748b">↑ 0 B/s</tspan></text>
+    <text x="338" y="32" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">28.5 MB</text>
+    <!-- Chevron -->
+    <polyline points="350,18 353,21 356,18" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="0" y1="40" x2="360" y2="40" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+  </g>
+
+  <!-- Row 5: Discord.exe -->
+  <g transform="translate(30, 336)">
+    <circle cx="20" cy="20" r="9" fill="#5865f2" opacity="0.9"/>
+    <text x="36" y="24" fill="#f8fafc" font-size="12" font-weight="600">Discord.exe</text>
+    <!-- VPN Badge -->
+    <rect x="110" y="15" width="28" height="13" rx="3" fill="rgba(56,189,248,0.15)" stroke="rgba(56,189,248,0.3)" stroke-width="1"/>
+    <text x="124" y="24" fill="#38bdf8" font-size="8" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">VPN</text>
+    <!-- Speeds & Total -->
+    <text x="338" y="19" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="end">↓ 12 KB/s  <tspan fill="#2dd4bf">↑ 4 KB/s</tspan></text>
+    <text x="338" y="32" fill="#64748b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">14.1 MB</text>
+    <!-- Chevron -->
+    <polyline points="350,18 353,21 356,18" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Footer Bar -->
+  <path d="M 30 528 L 390 528 L 390 546 Q 390 560 376 560 L 44 560 Q 30 560 30 546 Z" fill="#0c0e14"/>
+  <line x1="30" y1="528" x2="390" y2="528" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+  <text x="42" y="546" fill="#64748b" font-size="10" font-family="ui-monospace, monospace">Show Inactive (12)</text>
+  <circle cx="330" cy="543" r="3" fill="#38bdf8"/>
+  <text x="340" y="546" fill="#94a3b8" font-size="10" font-family="ui-monospace, monospace">Kernel EStats</text>
+</svg>

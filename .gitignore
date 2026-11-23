@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Production build frontend
+dist/
+dist-ssr/
+
+# Tauri & Rust compilation outputs
+src-tauri/target/
+src-tauri/gen/
+
+# Standalone root executables
+/*.exe
+*.exe
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
