@@ -6,7 +6,13 @@ import { SpeedTicker } from './components/SpeedTicker';
 import { ProcessRow } from './components/ProcessRow';
 import { RadarIdle } from './components/RadarIdle';
 import { NetworkUpdatePayload, ProcessNetworkStats } from './types';
-import { Search, Eye, EyeOff } from 'lucide-react';
+import { Search, Eye, EyeOff, Sparkles, ExternalLink, RefreshCw } from 'lucide-react';
+import {
+  fetchLatestRelease,
+  openExternalUrl,
+  CURRENT_VERSION,
+  UpdateInfo,
+} from './utils/updater';
 
 export default function App() {
   const [networkData, setNetworkData] = useState<NetworkUpdatePayload>({
@@ -27,6 +33,12 @@ export default function App() {
   const [resetting, setResetting] = useState(false);
   const [sortBy, setSortBy] = useState<'DATA' | 'SPEED' | 'NAME'>('DATA');
   const [expandedApps, setExpandedApps] = useState<Set<string>>(new Set());
+
+  // Update checking state
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateStatusText, setUpdateStatusText] = useState<string | null>(null);
+  const [isUpdateBannerDismissed, setIsUpdateBannerDismissed] = useState(false);
 
   // Prevent right-click default browser menu (Print, Reload, Inspect, etc.)
   useEffect(() => {
@@ -49,6 +61,58 @@ export default function App() {
       return next;
     });
   }, []);
+
+  // Check GitHub releases for updates
+  const checkUpdates = useCallback(async (isManual = false) => {
+    try {
+      if (isManual) setCheckingUpdate(true);
+      const info = await fetchLatestRelease();
+      setUpdateInfo(info);
+      if (info.hasUpdate) {
+        setIsUpdateBannerDismissed(false);
+        if (isManual) {
+          setUpdateStatusText(`v${info.latestVersion} available!`);
+        }
+      } else {
+        if (isManual) {
+          setUpdateStatusText(`✓ Up to date (v${CURRENT_VERSION})`);
+          setTimeout(() => setUpdateStatusText(null), 3500);
+        }
+      }
+    } catch (err) {
+      console.warn('Check update error:', err);
+      if (isManual) {
+        setUpdateStatusText('Check failed');
+        setTimeout(() => setUpdateStatusText(null), 3000);
+      }
+    } finally {
+      if (isManual) setCheckingUpdate(false);
+    }
+  }, []);
+
+  // Background check on app launch
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      checkUpdates(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [checkUpdates]);
+
+  // Listen for update check triggered from System Tray
+  useEffect(() => {
+    const unlistenPromise = listen('check-for-updates', () => {
+      checkUpdates(true);
+    });
+    return () => {
+      unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, [checkUpdates]);
+
+  const handleOpenUpdate = useCallback(() => {
+    if (updateInfo) {
+      openExternalUrl(updateInfo.downloadUrl || updateInfo.releaseUrl);
+    }
+  }, [updateInfo]);
 
   // Subscribe to real-time telemetry events
   useEffect(() => {
@@ -167,7 +231,41 @@ export default function App() {
       className="h-screen w-screen flex flex-col bg-obsidian-900 border border-white/[0.05] rounded-xl overflow-hidden shadow-2xl select-none"
     >
       {/* 1. Draggable Native TitleBar (Memoized for 144Hz zero-lag drag) */}
-      <TitleBar onReset={handleReset} resetting={resetting} />
+      <TitleBar
+        onReset={handleReset}
+        resetting={resetting}
+        updateAvailable={Boolean(updateInfo?.hasUpdate)}
+        latestVersion={updateInfo?.latestVersion}
+        onOpenUpdate={handleOpenUpdate}
+      />
+
+      {/* Update Notification Banner */}
+      {updateInfo?.hasUpdate && !isUpdateBannerDismissed && (
+        <div className="bg-cyan-electric/15 border-b border-cyan-neon/30 px-3 py-1 flex items-center justify-between text-[11px] select-none flex-shrink-0 animate-fadeIn">
+          <div className="flex items-center gap-1.5 text-slate-200 min-w-0">
+            <Sparkles className="w-3 h-3 text-cyan-neon animate-pulse flex-shrink-0" />
+            <span className="truncate">
+              New version <span className="text-cyan-neon font-bold">v{updateInfo.latestVersion}</span> is out!
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+            <button
+              onClick={handleOpenUpdate}
+              className="px-2 py-0.5 bg-cyan-neon text-obsidian-950 font-bold rounded text-[10px] hover:bg-cyan-glow transition-all flex items-center gap-1 shadow-sm shadow-cyan-neon/20"
+            >
+              <span>Download</span>
+              <ExternalLink className="w-2.5 h-2.5" />
+            </button>
+            <button
+              onClick={() => setIsUpdateBannerDismissed(true)}
+              className="text-slate-400 hover:text-slate-200 text-xs px-1"
+              title="Dismiss banner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. Global Speed Ticker Pill */}
       <SpeedTicker
@@ -307,6 +405,31 @@ export default function App() {
               <Eye className="w-2.5 h-2.5" />
               <span>Show Inactive ({inactiveCount})</span>
             </>
+          )}
+        </button>
+
+        {/* GitHub Updates Check button */}
+        <button
+          onClick={() => checkUpdates(true)}
+          disabled={checkingUpdate}
+          className="flex items-center gap-1 text-slate-400 hover:text-cyan-neon transition-colors"
+          title="Check for updates on GitHub"
+        >
+          {checkingUpdate ? (
+            <>
+              <RefreshCw className="w-2.5 h-2.5 animate-spin text-cyan-neon" />
+              <span>Checking...</span>
+            </>
+          ) : updateStatusText ? (
+            <span className={updateInfo?.hasUpdate ? 'text-cyan-neon font-semibold' : 'text-slate-300'}>
+              {updateStatusText}
+            </span>
+          ) : updateInfo?.hasUpdate ? (
+            <span className="text-cyan-neon font-semibold flex items-center gap-1 animate-pulse">
+              <span>⚡ v{updateInfo.latestVersion}</span>
+            </span>
+          ) : (
+            <span>v{CURRENT_VERSION}</span>
           )}
         </button>
 

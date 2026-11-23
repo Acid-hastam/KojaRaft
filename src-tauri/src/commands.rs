@@ -54,6 +54,30 @@ pub fn show_window(window: Window) -> Result<(), String> {
     window.set_focus().map_err(|e| e.to_string())
 }
 
+/// Open an external URL in the default web browser via Windows ShellExecute
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let wide_url: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+    let verb: Vec<u16> = "open\0".encode_utf16().collect();
+
+    unsafe {
+        let res = ShellExecuteW(
+            None,
+            PCWSTR(verb.as_ptr()),
+            PCWSTR(wide_url.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOW,
+        );
+
+        if res.0 as usize > 32 {
+            Ok(())
+        } else {
+            Err(format!("Failed to open URL with code {:?}", res.0))
+        }
+    }
+}
+
 /// Restart the application with Administrator privileges via ShellExecute "runas"
 #[tauri::command]
 pub fn restart_as_admin(app: AppHandle) -> Result<(), String> {

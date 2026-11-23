@@ -47,6 +47,7 @@ When running system VPNs (WireSock, Clash, Sing-box, v2ray, WireGuard, WARP, Hid
   - Click **`Speed / Data`** to toggle between **Total Session Data (`DATA ↓`)** (spot top bandwidth hogs with zero list jumping) and **Realtime Speed (`SPEED ↓`)**.
   - Click **`Application`** to sort alphabetically.
 - **📋 1-Click IP Address Copying:** Click any remote IP in the expanded socket drawer to copy it directly to your clipboard with an instant visual `✓ Copied!` confirmation.
+- **🔄 GitHub Update Checker:** Automatic silent check on launch + 1-click manual check from the footer or system tray, presenting sleek update notification banners with direct release download links.
 - **🛡️ Clean Wildcard Filtering:** Automatically strips listening and unrouted `0.0.0.0:0` wildcard sockets, leaving only real, active external communication endpoints.
 - **🌌 Obsidian Desktop Aesthetic:** Inspired by minimalist tools like *foshorde* with deep space obsidian surfaces (`#08090C`, `#111319`), hairline cyan accents, frameless 144Hz zero-lag drag region, and zero annoying browser right-click menus.
 - **🪶 Ultra-Lightweight Footprint:** Single portable executable under 5 MB, idle memory < 35 MB, and CPU usage strictly below 0.5%.

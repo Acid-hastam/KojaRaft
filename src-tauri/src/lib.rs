@@ -34,10 +34,24 @@ pub fn run() {
             // Setup System Tray
             let show_item = MenuItem::with_id(app, "show", "Show KojaRaft?!", true, None::<&str>)?;
             let reset_item = MenuItem::with_id(app, "reset", "Reset Session Stats", true, None::<&str>)?;
-            let separator = MenuItem::with_id(app, "sep", "---", false, None::<&str>)?;
+            let separator1 = MenuItem::with_id(app, "sep1", "---", false, None::<&str>)?;
+            let update_item = MenuItem::with_id(app, "update", "Check for Updates...", true, None::<&str>)?;
+            let github_item = MenuItem::with_id(app, "github", "GitHub Repository", true, None::<&str>)?;
+            let separator2 = MenuItem::with_id(app, "sep2", "---", false, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
-            let tray_menu = Menu::with_items(app, &[&show_item, &reset_item, &separator, &quit_item])?;
+            let tray_menu = Menu::with_items(
+                app,
+                &[
+                    &show_item,
+                    &reset_item,
+                    &separator1,
+                    &update_item,
+                    &github_item,
+                    &separator2,
+                    &quit_item,
+                ],
+            )?;
 
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -53,6 +67,16 @@ pub fn run() {
                     "reset" => {
                         let monitor = app.state::<Arc<NetworkMonitor>>();
                         monitor.reset_session();
+                    }
+                    "update" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                            let _ = window.emit("check-for-updates", ());
+                        }
+                    }
+                    "github" => {
+                        let _ = open_external_url("https://github.com/Acid-hastam/KojaRaft".to_string());
                     }
                     "quit" => {
                         app.exit(0);
@@ -91,6 +115,7 @@ pub fn run() {
             hide_to_tray,
             show_window,
             restart_as_admin,
+            open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running KojaRaft application");

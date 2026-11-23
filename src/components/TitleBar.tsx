@@ -1,16 +1,25 @@
 import React, { memo } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
-import { Radio, Minus, X, RotateCcw } from 'lucide-react';
+import { Radio, Minus, X, RotateCcw, ArrowDownCircle } from 'lucide-react';
 
 interface TitleBarProps {
   onReset: () => void;
   resetting: boolean;
+  updateAvailable?: boolean;
+  latestVersion?: string;
+  onOpenUpdate?: () => void;
 }
 
 const appWindow = getCurrentWindow();
 
-export const TitleBar: React.FC<TitleBarProps> = memo(({ onReset, resetting }) => {
+export const TitleBar: React.FC<TitleBarProps> = memo(({
+  onReset,
+  resetting,
+  updateAvailable,
+  latestVersion,
+  onOpenUpdate,
+}) => {
   const handleMinimize = (e: React.MouseEvent) => {
     e.stopPropagation();
     invoke('minimize_window');
@@ -24,6 +33,11 @@ export const TitleBar: React.FC<TitleBarProps> = memo(({ onReset, resetting }) =
   const handleReset = (e: React.MouseEvent) => {
     e.stopPropagation();
     onReset();
+  };
+
+  const handleOpenUpdate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onOpenUpdate) onOpenUpdate();
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -51,6 +65,17 @@ export const TitleBar: React.FC<TitleBarProps> = memo(({ onReset, resetting }) =
 
       {/* Right: Sleek minimal window controls */}
       <div className="flex items-center gap-0.5 no-drag pointer-events-auto">
+        {updateAvailable && (
+          <button
+            onClick={handleOpenUpdate}
+            title={`Update v${latestVersion} available! Click to download`}
+            className="flex items-center gap-1 px-1.5 py-0.5 mr-1 bg-cyan-neon/15 hover:bg-cyan-neon/25 border border-cyan-neon/40 text-cyan-neon rounded text-[10px] font-mono transition-all no-drag animate-pulse"
+          >
+            <ArrowDownCircle className="w-2.5 h-2.5" />
+            <span>v{latestVersion}</span>
+          </button>
+        )}
+
         <button
           onClick={handleReset}
           disabled={resetting}
