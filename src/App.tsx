@@ -79,14 +79,14 @@ export default function App() {
   }, []);
 
   // Classify active vs inactive processes
-  // Rule: Active if current speed > 0.1 KB/s (100 B/s) OR accumulated > 500 KB session data
+  // Any app that has transferred data (> 1 KB) or currently has active speed stays visible!
   const isProcessActive = (p: ProcessNetworkStats) => {
     const currentSpeed = p.download_speed + p.upload_speed;
     const totalSession = p.session_download + p.session_upload;
-    if (p.is_system_noise && currentSpeed < 1024) {
+    if (p.is_system_noise && currentSpeed < 1024 && totalSession < 100 * 1024) {
       return false;
     }
-    return currentSpeed >= 100 || totalSession >= 500 * 1024;
+    return currentSpeed > 0 || totalSession >= 1024;
   };
 
   // Process list with smart filtering and stable sorting

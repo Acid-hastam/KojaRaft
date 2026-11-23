@@ -77,6 +77,7 @@ struct SocketKey {
 pub struct NetworkMonitor {
     is_elevated: bool,
     session_data: Mutex<HashMap<u32, ProcessSessionData>>,
+    persisted_processes: Mutex<HashMap<String, ProcessNetworkStats>>,
     global_session_download: Mutex<u64>,
     global_session_upload: Mutex<u64>,
     last_socket_bytes: Mutex<HashMap<SocketKey, (u64, u64)>>,
@@ -90,6 +91,7 @@ impl NetworkMonitor {
         Arc::new(Self {
             is_elevated,
             session_data: Mutex::new(HashMap::new()),
+            persisted_processes: Mutex::new(HashMap::new()),
             global_session_download: Mutex::new(0),
             global_session_upload: Mutex::new(0),
             last_socket_bytes: Mutex::new(HashMap::new()),
@@ -110,6 +112,7 @@ impl NetworkMonitor {
     pub fn tick(&self) -> NetworkUpdatePayload {
         if self.reset_requested.swap(false, Ordering::SeqCst) {
             self.session_data.lock().clear();
+            self.persisted_processes.lock().clear();
             *self.global_session_download.lock() = 0;
             *self.global_session_upload.lock() = 0;
             self.last_socket_bytes.lock().clear();
@@ -322,7 +325,42 @@ impl NetworkMonitor {
             }
         }
 
-        let mut processes_stats: Vec<ProcessNetworkStats> = grouped.into_values().collect();
+        let mut persisted = self.persisted_processes.lock();
+
+        // 1. Update persisted cache with currently active processes
+        for (key, stats) in &grouped {
+            if let Some(existing) = persisted.get_mut(key) {
+                existing.pid = stats.pid;
+                existing.download_speed = stats.download_speed;
+                existing.upload_speed = stats.upload_speed;
+                existing.session_download = stats.session_download;
+                existing.session_upload = stats.session_upload;
+                existing.memory_bytes = stats.memory_bytes;
+                existing.active_sockets = stats.active_sockets;
+                existing.route_type = stats.route_type;
+                if !stats.top_endpoints.is_empty() {
+                    existing.top_endpoints = stats.top_endpoints.clone();
+                }
+            } else {
+                persisted.insert(key.clone(), stats.clone());
+            }
+        }
+
+        // 2. For previously seen processes not active in this tick, set instantaneous speed to 0 and active_sockets to 0, but KEEP session data and endpoints!
+        for (key, stats) in persisted.iter_mut() {
+            if !grouped.contains_key(key) {
+                stats.download_speed = 0;
+                stats.upload_speed = 0;
+                stats.active_sockets = 0;
+            }
+        }
+
+        // 3. Return all tracked processes that have either current speed > 0 or session data > 0
+        let mut processes_stats: Vec<ProcessNetworkStats> = persisted
+            .values()
+            .filter(|p| p.download_speed + p.upload_speed > 0 || p.session_download + p.session_upload > 0)
+            .cloned()
+            .collect();
 
         // Sort processes: by download speed desc, then upload speed desc, then session total desc
         processes_stats.sort_by(|a, b| {
