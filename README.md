@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Acid-hastam/KojaRaft/releases"><img src="https://img.shields.io/badge/Release-v1.0.0-0088cc?style=flat-square&logo=windows" alt="Release v1.0.0" /></a>
+  <a href="https://github.com/Acid-hastam/KojaRaft/releases"><img src="https://img.shields.io/badge/Release-v1.1.0-0088cc?style=flat-square&logo=windows" alt="Release v1.1.0" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows_10_|_11_(x64)-111319?style=flat-square&logo=windows" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Rust_2024_+_Tauri_v2-black?style=flat-square&logo=rust" alt="Rust Tauri" />
   <img src="https://img.shields.io/badge/CPU_Usage-%3C_0.5%25-00e5ff?style=flat-square" alt="Low CPU" />
@@ -54,11 +54,22 @@ When running system VPNs (WireSock, Clash, Sing-box, v2ray, WireGuard, WARP, Hid
 
 ---
 
+## 🛰️ v1.1.0 MikroTik RouterOS & Gateway Split-Tunneling Engine
+
+Version 1.1.0 introduces native deep integration with **MikroTik RouterOS (v7 REST API)**, bridging local desktop telemetry with edge router observability:
+- **Dual SpeedTicker (Host vs. Router WAN):** Real-time side-by-side telemetry pill displaying local host bandwidth alongside total MikroTik WAN interface throughput (`/rest/interface/monitor-traffic`). Instantly detect when background LAN devices saturate the gateway.
+- **Firewall Address List Correlation (`MT_VPN` & `MT_DIR`):** Correlates active socket destination endpoints against MikroTik firewall address lists (e.g., `vpn_traffic`, `iran_ips`, `bypass_list`) to accurately classify gateway-level routing decisions directly on process rows with neon cyan `[MT-VPN]` and subtle `[MT-DIR]` badges.
+- **1-Click Dynamic IP Routing:** Add any socket destination IP directly to MikroTik address lists (such as `Bypass-VPN` or `Tunnel-VPN`) straight from the socket drawer in the UI.
+- **Asynchronous Non-Blocking Engine:** Background cached polling ensures that even if the router is temporarily unreachable, KojaRaft's 1000ms telemetry loop continues ticking with zero UI stutter.
+- **`Behbahans_Night` Design Language:** Custom obsidian glass settings modal (`#090A0E`, `#111319`, `#38bdf8`) with real-time ping test, WAN interface picker, and status beacon in the titlebar.
+
+---
+
 ## 📦 Download & Run
 
 Download the latest portable release:
 
-👉 **[Download KojaRaft v1.0.0 (Windows x64)](release/KojaRaft-v1.0.0-windows-x64.zip)**
+👉 **[Download KojaRaft v1.1.0 (Windows x64)](release/KojaRaft-v1.1.0-windows-x64.zip)**
 
 *No installation required. Extract and launch `KojaRaft.exe`.*
 
@@ -70,23 +81,25 @@ Download the latest portable release:
 KojaRaft/
 ├── src-tauri/
 │   ├── src/
-│   │   ├── network_monitor.rs   # Windows IP Helper, GetBestInterface, EStats, WireSock split-tunnel
+│   │   ├── mikrotik_client.rs   # Async MikroTik RouterOS v7 REST API client & cache
+│   │   ├── network_monitor.rs   # Windows IP Helper, GetBestInterface, EStats, WireSock & MikroTik routing
 │   │   ├── process_info.rs      # Process metadata, WorkingSet memory, Win32 icon extraction to PNG
-│   │   ├── commands.rs          # Tauri IPC handlers (window management, elevation, stats reset)
+│   │   ├── commands.rs          # Tauri IPC handlers (MikroTik configs, window controls, elevation)
 │   │   ├── lib.rs               # 1000ms background telemetry thread & System Tray integration
 │   │   └── main.rs              # Application entrypoint
 │   ├── icons/                   # Custom obsidian cyan pulse radar icons (ICO, PNG, ICNS)
 │   └── tauri.conf.json          # Frameless, compact window (380x540px)
 ├── src/
 │   ├── components/
-│   │   ├── TitleBar.tsx         # Memoized 144Hz drag titlebar with native window controls
-│   │   ├── SpeedTicker.tsx      # Global network speed ticker & total session counter
-│   │   ├── ProcessRow.tsx       # Live download/upload speed, route pills, click-to-copy drawer
+│   │   ├── TitleBar.tsx         # Memoized 144Hz drag titlebar with MikroTik status beacon
+│   │   ├── SpeedTicker.tsx      # Dual host vs. router WAN speed ticker
+│   │   ├── ProcessRow.tsx       # Live speeds, [MT-VPN] / [MT-DIR] route pills, 1-click router add
+│   │   ├── MikroTikModal.tsx    # Behbahans_Night floating glass RouterOS configuration modal
 │   │   └── RadarIdle.tsx        # Minimal animated radar ping when network is idle
-│   ├── types.ts                 # TypeScript data definitions
+│   ├── types.ts                 # TypeScript data definitions & MikroTik interfaces
 │   ├── utils/format.ts          # Monospace speed & byte formatters
-│   ├── App.tsx                  # Core state, sorting, filters, and contextmenu lock
-│   └── App.css                  # Obsidian color theme & custom scrollbars
+│   ├── App.tsx                  # Core state, sorting, filters, and modal management
+│   └── App.css                  # Behbahans_Night obsidian theme & custom scrollbars
 ```
 
 ---

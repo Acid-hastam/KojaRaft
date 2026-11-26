@@ -1,4 +1,4 @@
-export type RouteType = 'VPN' | 'DIRECT' | 'HYBRID' | 'IDLE';
+export type RouteType = 'VPN' | 'DIRECT' | 'HYBRID' | 'IDLE' | 'MT_VPN' | 'MT_DIR';
 
 export interface SocketEndpointSummary {
   local: string;
@@ -6,6 +6,10 @@ export interface SocketEndpointSummary {
   protocol: string;
   is_vpn: boolean;
   state: string;
+  download_speed: number;
+  upload_speed: number;
+  total_bytes: number;
+  is_estimated?: boolean;
 }
 
 export interface ProcessNetworkStats {
@@ -24,6 +28,56 @@ export interface ProcessNetworkStats {
   top_endpoints: SocketEndpointSummary[];
 }
 
+export interface RouterStats {
+  connected: boolean;
+  download_speed: number;
+  upload_speed: number;
+  wan_interface: string;
+  identity?: string;
+  last_error?: string | null;
+}
+
+export interface AppAutoSyncRule {
+  enabled: boolean;
+  target_list: string;
+  timeout?: string | null;
+  cleanup_on_exit?: boolean;
+}
+
+export interface MikroTikConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  use_ssl: boolean;
+  username: string;
+  password: string;
+  wan_interface: string;
+  vpn_address_lists: string[];
+  direct_address_lists: string[];
+  custom_address_lists: string[];
+  default_target_list: string;
+  default_timeout?: string | null;
+  auto_sync_rules?: Record<string, AppAutoSyncRule>;
+}
+
+export interface MikroTikStatus {
+  connected: boolean;
+  identity?: string | null;
+  version?: string | null;
+  board_name?: string | null;
+  interfaces: string[];
+  error?: string | null;
+}
+
+export interface LanDeviceStats {
+  host_name: string;
+  address: string;
+  mac_address: string;
+  status: string;
+  comment?: string | null;
+  rate?: string | null;
+}
+
 export interface NetworkUpdatePayload {
   timestamp: number;
   global_download_speed: number;
@@ -34,4 +88,5 @@ export interface NetworkUpdatePayload {
   active_connections_count: number;
   active_processes_count: number;
   processes: ProcessNetworkStats[];
+  router_stats?: RouterStats;
 }

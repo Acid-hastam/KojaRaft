@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod mikrotik_client;
 pub mod network_monitor;
 pub mod process_info;
 
@@ -13,7 +14,8 @@ use crate::network_monitor::NetworkMonitor;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let monitor = NetworkMonitor::new();
+    let mikrotik = crate::mikrotik_client::MikroTikManager::new();
+    let monitor = NetworkMonitor::new(mikrotik);
     let monitor_bg = Arc::clone(&monitor);
 
     tauri::Builder::default()
@@ -116,6 +118,16 @@ pub fn run() {
             show_window,
             restart_as_admin,
             open_external_url,
+            get_mikrotik_config,
+            save_mikrotik_config,
+            test_mikrotik_connection,
+            get_mikrotik_interfaces,
+            add_ip_to_mikrotik_list,
+            remove_ip_from_mikrotik_list,
+            cleanup_app_mikrotik_entries,
+            set_app_auto_sync_rule,
+            get_app_auto_sync_rules,
+            get_mikrotik_lan_devices,
         ])
         .run(tauri::generate_context!())
         .expect("error while running KojaRaft application");

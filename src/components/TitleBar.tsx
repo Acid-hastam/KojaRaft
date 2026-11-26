@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
-import { Radio, Minus, X, RotateCcw, ArrowDownCircle } from 'lucide-react';
+import { Radio, Minus, X, RotateCcw, ArrowDownCircle, Router } from 'lucide-react';
 
 interface TitleBarProps {
   onReset: () => void;
@@ -9,6 +9,8 @@ interface TitleBarProps {
   updateAvailable?: boolean;
   latestVersion?: string;
   onOpenUpdate?: () => void;
+  onOpenMikroTik?: () => void;
+  mikrotikStatus?: 'connected' | 'degraded' | 'disabled';
 }
 
 const appWindow = getCurrentWindow();
@@ -19,6 +21,8 @@ export const TitleBar: React.FC<TitleBarProps> = memo(({
   updateAvailable,
   latestVersion,
   onOpenUpdate,
+  onOpenMikroTik,
+  mikrotikStatus = 'disabled',
 }) => {
   const handleMinimize = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -38,6 +42,11 @@ export const TitleBar: React.FC<TitleBarProps> = memo(({
   const handleOpenUpdate = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onOpenUpdate) onOpenUpdate();
+  };
+
+  const handleOpenMikroTik = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onOpenMikroTik) onOpenMikroTik();
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -75,6 +84,30 @@ export const TitleBar: React.FC<TitleBarProps> = memo(({
             <span>v{latestVersion}</span>
           </button>
         )}
+
+        {/* MikroTik RouterOS Gateway Button with Status Beacon */}
+        <button
+          onClick={handleOpenMikroTik}
+          title={
+            mikrotikStatus === 'connected'
+              ? 'MikroTik Gateway Connected - Click to configure'
+              : mikrotikStatus === 'degraded'
+              ? 'MikroTik Gateway Offline/Unreachable - Click to configure'
+              : 'MikroTik RouterOS Integration - Click to configure'
+          }
+          className="relative w-6 h-6 flex items-center justify-center text-slate-400 hover:text-cyan-neon hover:bg-white/[0.05] rounded transition-colors no-drag"
+        >
+          <Router className="w-3.5 h-3.5" />
+          <span
+            className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
+              mikrotikStatus === 'connected'
+                ? 'bg-cyan-neon shadow-[0_0_6px_rgba(56,189,248,0.9)] animate-pulse'
+                : mikrotikStatus === 'degraded'
+                ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]'
+                : 'bg-slate-600'
+            }`}
+          />
+        </button>
 
         <button
           onClick={handleReset}

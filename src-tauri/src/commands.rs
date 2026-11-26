@@ -4,6 +4,9 @@ use windows::core::PCWSTR;
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
+use crate::mikrotik_client::{
+    AppAutoSyncRule, LanDeviceStats, MikroTikClient, MikroTikConfig, MikroTikStatus,
+};
 use crate::network_monitor::{NetworkMonitor, NetworkUpdatePayload};
 
 #[tauri::command]
@@ -16,7 +19,7 @@ pub fn reset_session_stats(monitor: State<'_, Arc<NetworkMonitor>>) -> Result<St
 pub fn get_latest_network_stats(
     monitor: State<'_, Arc<NetworkMonitor>>,
 ) -> Result<NetworkUpdatePayload, String> {
-    Ok(monitor.tick())
+    Ok(monitor.get_latest_payload())
 }
 
 #[tauri::command]
@@ -107,4 +110,143 @@ pub fn restart_as_admin(app: AppHandle) -> Result<(), String> {
             Err(format!("UAC Elevation cancelled or failed with code {:?}", res.0))
         }
     }
+}
+
+#[tauri::command]
+pub fn get_mikrotik_config(
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<MikroTikConfig, String> {
+    Ok(monitor.mikrotik().get_config())
+}
+
+#[tauri::command]
+pub fn save_mikrotik_config(
+    config: MikroTikConfig,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<(), String> {
+    monitor.mikrotik().set_config(config)
+}
+
+#[tauri::command]
+pub fn test_mikrotik_connection(
+    config: MikroTikConfig,
+) -> Result<MikroTikStatus, String> {
+    let client = match MikroTikClient::new(config) {
+        Ok(c) => c,
+        Err(e) => {
+            return Ok(MikroTikStatus {
+                connected: false,
+                identity: None,
+                version: None,
+                board_name: None,
+                interfaces: vec![],
+                error: Some(e),
+            });
+        }
+    };
+
+    match client.test_connection() {
+        Ok(info) => Ok(MikroTikStatus {
+            connected: true,
+            identity: Some(info.identity),
+            version: Some(info.version),
+            board_name: Some(info.board_name),
+            interfaces: info.interfaces,
+            error: None,
+        }),
+        Err(e) => Ok(MikroTikStatus {
+            connected: false,
+            identity: None,
+            version: None,
+            board_name: None,
+            interfaces: vec![],
+            error: Some(e),
+        }),
+    }
+}
+
+#[tauri::command]
+pub fn get_mikrotik_interfaces(
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<Vec<String>, String> {
+    let cfg = monitor.mikrotik().get_config();
+    let client = MikroTikClient::new(cfg)?;
+    client.get_interfaces()
+}
+
+#[tauri::command]
+pub fn add_ip_to_mikrotik_list(
+    list_name: String,
+    ip: String,
+    comment: String,
+    timeout: Option<String>,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<(), String> {
+    let cfg = monitor.mikrotik().get_config();
+    if !cfg.enabled {
+        return Err("MikroTik RouterOS integration is disabled in settings".to_string());
+    }
+    let client = MikroTikClient::new(cfg)?;
+    client.add_to_address_list(&list_name, &ip, &comment, timeout.as_deref())
+}
+
+#[tauri::command]
+pub fn remove_ip_from_mikrotik_list(
+    list_name: Option<String>,
+    ip: String,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<usize, String> {
+    let cfg = monitor.mikrotik().get_config();
+    if !cfg.enabled {
+        return Err("MikroTik RouterOS integration is disabled in settings".to_string());
+    }
+    let client = MikroTikClient::new(cfg)?;
+    let removed = client.remove_from_address_list(list_name.as_deref(), &ip)?;
+    if removed > 0 {
+        monitor.mikrotik().forget_synced_ip(&ip);
+    }
+    Ok(removed)
+}
+
+#[tauri::command]
+pub fn cleanup_app_mikrotik_entries(
+    app_name: String,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<usize, String> {
+    let cfg = monitor.mikrotik().get_config();
+    if !cfg.enabled {
+        return Err("MikroTik RouterOS integration is disabled in settings".to_string());
+    }
+    let client = MikroTikClient::new(cfg)?;
+    let deleted = client.cleanup_app_entries(&app_name, None)?;
+    monitor.mikrotik().forget_synced_app(&app_name);
+    Ok(deleted)
+}
+
+#[tauri::command]
+pub fn set_app_auto_sync_rule(
+    app_name: String,
+    rule: AppAutoSyncRule,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<(), String> {
+    monitor.mikrotik().set_app_rule(app_name, rule)
+}
+
+#[tauri::command]
+pub fn get_app_auto_sync_rules(
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<std::collections::HashMap<String, AppAutoSyncRule>, String> {
+    Ok(monitor.mikrotik().get_app_rules())
+}
+
+#[tauri::command]
+pub fn get_mikrotik_lan_devices(
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<Vec<LanDeviceStats>, String> {
+    let cfg = monitor.mikrotik().get_config();
+    if !cfg.enabled {
+        return Err("MikroTik RouterOS integration is disabled in settings".to_string());
+    }
+    let client = MikroTikClient::new(cfg)?;
+    client.get_lan_devices()
 }

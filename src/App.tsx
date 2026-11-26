@@ -5,7 +5,8 @@ import { TitleBar } from './components/TitleBar';
 import { SpeedTicker } from './components/SpeedTicker';
 import { ProcessRow } from './components/ProcessRow';
 import { RadarIdle } from './components/RadarIdle';
-import { NetworkUpdatePayload, ProcessNetworkStats } from './types';
+import { MikroTikModal } from './components/MikroTikModal';
+import { NetworkUpdatePayload, ProcessNetworkStats, MikroTikConfig } from './types';
 import { Search, Eye, EyeOff, Sparkles, ExternalLink, RefreshCw } from 'lucide-react';
 import {
   fetchLatestRelease,
@@ -39,6 +40,28 @@ export default function App() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusText, setUpdateStatusText] = useState<string | null>(null);
   const [isUpdateBannerDismissed, setIsUpdateBannerDismissed] = useState(false);
+
+  // MikroTik modal & config state
+  const [isMikroTikModalOpen, setIsMikroTikModalOpen] = useState(false);
+  const [mikrotikConfig, setMikrotikConfig] = useState<MikroTikConfig | null>(null);
+
+  const loadMikroTikConfig = useCallback(() => {
+    invoke<MikroTikConfig>('get_mikrotik_config')
+      .then((cfg) => {
+        if (cfg) setMikrotikConfig(cfg);
+      })
+      .catch((err) => console.warn('Failed to load MikroTik config:', err));
+  }, []);
+
+  useEffect(() => {
+    loadMikroTikConfig();
+  }, [loadMikroTikConfig]);
+
+  const mikrotikStatus: 'connected' | 'degraded' | 'disabled' = useMemo(() => {
+    if (!mikrotikConfig?.enabled) return 'disabled';
+    if (networkData.router_stats?.connected) return 'connected';
+    return 'degraded';
+  }, [mikrotikConfig?.enabled, networkData.router_stats?.connected]);
 
   // Prevent right-click default browser menu (Print, Reload, Inspect, etc.)
   useEffect(() => {
@@ -176,9 +199,11 @@ export default function App() {
 
     // Filter by Route
     if (routeFilter === 'VPN') {
-      filtered = filtered.filter((p) => p.route_type === 'VPN' || p.route_type === 'HYBRID');
+      filtered = filtered.filter(
+        (p) => p.route_type === 'VPN' || p.route_type === 'HYBRID' || p.route_type === 'MT_VPN'
+      );
     } else if (routeFilter === 'DIRECT') {
-      filtered = filtered.filter((p) => p.route_type === 'DIRECT');
+      filtered = filtered.filter((p) => p.route_type === 'DIRECT' || p.route_type === 'MT_DIR');
     }
 
     // Filter by Search Query
@@ -237,6 +262,8 @@ export default function App() {
         updateAvailable={Boolean(updateInfo?.hasUpdate)}
         latestVersion={updateInfo?.latestVersion}
         onOpenUpdate={handleOpenUpdate}
+        onOpenMikroTik={() => setIsMikroTikModalOpen(true)}
+        mikrotikStatus={mikrotikStatus}
       />
 
       {/* Update Notification Banner */}
@@ -273,24 +300,25 @@ export default function App() {
         uploadSpeed={networkData.global_upload_speed}
         sessionTotal={globalSessionTotal}
         activeCount={activeCount}
+        routerStats={networkData.router_stats}
       />
 
       {/* 3. Compact Filter & Search Bar */}
-      <div className="mx-2.5 mt-2 flex items-center justify-between gap-1.5 text-xs">
+      <div className="mx-3 mt-2.5 flex items-center justify-between gap-2 text-xs">
         {/* Search Input */}
         <div className="relative flex-1">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search apps..."
-            className="w-full bg-obsidian-800 border border-white/[0.05] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-neon/30 font-sans"
+            placeholder="Search apps or IPs..."
+            className="w-full bg-obsidian-800 border border-white/[0.05] rounded-md pl-8 pr-6 py-1.5 text-[11px] text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-neon/30 font-sans transition-colors"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 hover:text-slate-200"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 hover:text-slate-200"
             >
               ✕
             </button>
@@ -301,7 +329,7 @@ export default function App() {
         <div className="flex items-center gap-0.5 bg-obsidian-800 p-0.5 rounded-md border border-white/[0.05]">
           <button
             onClick={() => setRouteFilter('ALL')}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded text-[10px] font-medium transition-colors ${
               routeFilter === 'ALL'
                 ? 'bg-white/[0.08] text-white'
                 : 'text-slate-400 hover:text-slate-200'
@@ -311,7 +339,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setRouteFilter('VPN')}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded text-[10px] font-medium transition-colors ${
               routeFilter === 'VPN'
                 ? 'bg-cyan-electric/20 text-cyan-neon'
                 : 'text-slate-400 hover:text-slate-200'
@@ -321,7 +349,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setRouteFilter('DIRECT')}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+            className={`px-2 py-1 rounded text-[10px] font-medium transition-colors ${
               routeFilter === 'DIRECT'
                 ? 'bg-white/[0.08] text-slate-200'
                 : 'text-slate-400 hover:text-slate-200'
@@ -333,9 +361,9 @@ export default function App() {
       </div>
 
       {/* 4. Process List Area */}
-      <div className="flex-1 flex flex-col min-h-0 mx-2.5 mt-2 mb-1.5 rounded-lg bg-obsidian-850 border border-white/[0.05] overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0 mx-3 mt-2.5 mb-2 rounded-lg bg-obsidian-850 border border-white/[0.05] overflow-hidden">
         {/* Interactive Sort Sub-header */}
-        <div className="px-2.5 py-1 bg-obsidian-800/80 border-b border-white/[0.04] flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400 select-none">
+        <div className="px-3.5 py-1.5 bg-obsidian-800/80 border-b border-white/[0.04] flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400 select-none">
           <button
             onClick={() => setSortBy((prev) => (prev === 'NAME' ? 'DATA' : 'NAME'))}
             className={`flex items-center gap-1 hover:text-slate-200 transition-colors ${
@@ -381,6 +409,9 @@ export default function App() {
                 process={proc}
                 isExpanded={expandedApps.has(proc.name)}
                 onToggleExpand={() => toggleExpand(proc.name)}
+                mikrotikConfig={mikrotikConfig}
+                isElevated={networkData.is_elevated}
+                onRuleSaved={loadMikroTikConfig}
               />
             ))
           )}
@@ -388,7 +419,7 @@ export default function App() {
       </div>
 
       {/* 5. Minimal Status Footer */}
-      <div className="h-6 px-3 bg-obsidian-950 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono text-slate-400 select-none flex-shrink-0">
+      <div className="h-7 px-3.5 bg-obsidian-950 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono text-slate-400 select-none flex-shrink-0">
         {/* Toggle dormant/inactive processes */}
         <button
           onClick={() => setShowInactive(!showInactive)}
@@ -441,6 +472,13 @@ export default function App() {
           </span>
         </div>
       </div>
+
+      {/* MikroTik RouterOS Configuration Modal */}
+      <MikroTikModal
+        isOpen={isMikroTikModalOpen}
+        onClose={() => setIsMikroTikModalOpen(false)}
+        onConfigSaved={loadMikroTikConfig}
+      />
     </div>
   );
 }
