@@ -2,8 +2,115 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ============================================================================
+ * Behbahans Night (Dark) & Cohesive Sky-Slate (Light) Design Tokens
+ * ============================================================================ */
+
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
+
+  --bg-canvas: #08090C;
+  --bg-base: #0B0E14;
+  --bg-surface: #121622;
+  --bg-surface-alt: #0D1017;
+  --bg-surface-elevated: #141824;
+  --bg-hover: rgba(30, 37, 56, 0.56);
+  --bg-active-pill: #1E2538;
+
+  --border-default: #1E2538;
+  --border-subtle: rgba(30, 37, 56, 0.72);
+  --border-hover: #283149;
+
+  --text-primary: #F0F2F5;
+  --text-secondary: #A0AAB8;
+  --text-muted: #7E8696;
+  --text-faint: #5A6275;
+
+  --accent: #38BDF8;
+  --accent-strong: #0284C7;
+  --accent-bright: #67E8F9;
+  --accent-tint: rgba(56, 189, 248, 0.12);
+  --accent-tint-strong: rgba(56, 189, 248, 0.22);
+  --accent-border: rgba(56, 189, 248, 0.36);
+  --accent-glow: 0 0 8px rgba(56, 189, 248, 0.35);
+  --on-accent: #08090C;
+
+  --upload-color: #2DD4BF;
+  --hybrid: #5EEAD4;
+  --hybrid-tint: rgba(94, 234, 212, 0.12);
+  --hybrid-border: rgba(94, 234, 212, 0.30);
+
+  --success: #3BD671;
+  --success-tint: rgba(59, 214, 113, 0.12);
+  --success-border: rgba(59, 214, 113, 0.32);
+
+  --warning: #FBBF24;
+  --warning-tint: rgba(251, 191, 36, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.30);
+
+  --danger: #FF5C6C;
+  --danger-tint: rgba(255, 92, 108, 0.12);
+  --danger-border: rgba(255, 92, 108, 0.32);
+
+  --scrollbar-thumb: #1E2538;
+  --scrollbar-thumb-hover: #283149;
+  --backdrop: rgba(8, 9, 12, 0.76);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --modal-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #EEF2F7;
+  --bg-base: #F7F9FC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F1F5F9;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-hover: rgba(15, 23, 42, 0.045);
+  --bg-active-pill: #E2E8F0;
+
+  --border-default: #DCE3ED;
+  --border-subtle: #E6ECF4;
+  --border-hover: #C2CEE0;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-faint: #94A3B8;
+
+  --accent: #0284C7;
+  --accent-strong: #0369A1;
+  --accent-bright: #0EA5E9;
+  --accent-tint: rgba(2, 132, 199, 0.10);
+  --accent-tint-strong: rgba(2, 132, 199, 0.16);
+  --accent-border: rgba(2, 132, 199, 0.30);
+  --accent-glow: 0 0 6px rgba(14, 165, 233, 0.25);
+  --on-accent: #FFFFFF;
+
+  --upload-color: #0D9488;
+  --hybrid: #0F766E;
+  --hybrid-tint: rgba(13, 148, 136, 0.10);
+  --hybrid-border: rgba(13, 148, 136, 0.28);
+
+  --success: #15803D;
+  --success-tint: rgba(22, 163, 74, 0.10);
+  --success-border: rgba(22, 163, 74, 0.28);
+
+  --warning: #B45309;
+  --warning-tint: rgba(217, 119, 6, 0.10);
+  --warning-border: rgba(217, 119, 6, 0.28);
+
+  --danger: #E11D48;
+  --danger-tint: rgba(225, 29, 72, 0.09);
+  --danger-border: rgba(225, 29, 72, 0.26);
+
+  --scrollbar-thumb: #CBD5E1;
+  --scrollbar-thumb-hover: #94A3B8;
+  --backdrop: rgba(15, 23, 42, 0.36);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --modal-shadow: 0 20px 44px rgba(15, 23, 42, 0.18);
 }
 
 * {
@@ -20,18 +127,29 @@ body,
 #root {
   margin: 0;
   padding: 0;
-  background-color: #090A0E !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
-  color: #f1f5f9;
+  background-color: var(--bg-base);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
   overflow: hidden;
   height: 100vh;
   width: 100vw;
 }
 
-/* Custom scrollbar for minimalist obsidian look */
+/* Smooth color cross-fade strictly while user switches theme */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -39,15 +157,15 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--scrollbar-thumb-hover);
 }
 
-/* Window drag regions - Native DWM dragging */
+/* Native DWM drag regions */
 .titlebar-drag-region {
   -webkit-app-region: drag;
 }
@@ -56,35 +174,51 @@ body,
   -webkit-app-region: no-drag;
 }
 
+/* Calmer status indicator breathe animation */
+@keyframes status-breathe {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+}
+
+.animate-breathe {
+  animation: status-breathe 2.2s ease-in-out infinite;
+}
+
 /* Radar pulse animation */
 @keyframes radar-ping {
   0% {
     transform: scale(0.6);
-    opacity: 0.8;
+    opacity: 0.72;
   }
-  50% {
-    transform: scale(1.3);
-    opacity: 0.2;
+  55% {
+    transform: scale(1.28);
+    opacity: 0.18;
   }
   100% {
-    transform: scale(1.9);
+    transform: scale(1.85);
     opacity: 0;
   }
 }
 
 .radar-wave-1 {
-  animation: radar-ping 2.5s cubic-bezier(0.1, 0.7, 0.3, 1) infinite;
+  animation: radar-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .radar-wave-2 {
-  animation: radar-ping 2.5s cubic-bezier(0.1, 0.7, 0.3, 1) infinite 0.8s;
+  animation: radar-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite 0.85s;
 }
 
 .radar-wave-3 {
-  animation: radar-ping 2.5s cubic-bezier(0.1, 0.7, 0.3, 1) infinite 1.6s;
+  animation: radar-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite 1.7s;
 }
 
-/* Lightweight GPU-accelerated micro-animations (transform & opacity only) */
+/* Lightweight GPU-accelerated micro-animations */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -94,21 +228,41 @@ body,
   }
 }
 
-@keyframes modal-in {
+@keyframes fade-out {
   from {
-    opacity: 0;
-    transform: scale(0.95);
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
   }
 }
 
-@keyframes drawer-in {
+@keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+
+@keyframes row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -117,15 +271,23 @@ body,
 }
 
 .animate-fadeIn {
-  animation: fade-in 150ms ease-out forwards;
+  animation: fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-fadeOut {
+  animation: fade-out 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-modalIn {
-  animation: modal-in 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modal-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-drawerIn {
-  animation: drawer-in 160ms ease-out forwards;
+.animate-modalOut {
+  animation: modal-out 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-rowEnter {
+  animation: row-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Smooth CSS Grid expand/collapse transition */
@@ -133,7 +295,9 @@ body,
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease-out;
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease-out;
 }
 
 .drawer-collapse.is-open {
@@ -144,4 +308,22 @@ body,
 .drawer-collapse-inner {
   overflow: hidden;
   min-height: 0;
+}
+
+/* Native form elements inherit current theme cleanly */
+select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Respect OS reduced motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

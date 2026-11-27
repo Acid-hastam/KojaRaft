@@ -57,10 +57,15 @@ pub fn show_window(window: Window) -> Result<(), String> {
     window.set_focus().map_err(|e| e.to_string())
 }
 
-/// Open an external URL in the default web browser via Windows ShellExecute
+/// Open an external HTTP/HTTPS URL in the default web browser via Windows ShellExecute
 #[tauri::command]
 pub fn open_external_url(url: String) -> Result<(), String> {
-    let wide_url: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return Err("Only http:// and https:// URLs are allowed".to_string());
+    }
+
+    let wide_url: Vec<u16> = trimmed.encode_utf16().chain(std::iter::once(0)).collect();
     let verb: Vec<u16> = "open\0".encode_utf16().collect();
 
     unsafe {
@@ -167,9 +172,10 @@ pub fn test_mikrotik_connection(
 
 #[tauri::command]
 pub fn get_mikrotik_interfaces(
+    config: Option<MikroTikConfig>,
     monitor: State<'_, Arc<NetworkMonitor>>,
 ) -> Result<Vec<String>, String> {
-    let cfg = monitor.mikrotik().get_config();
+    let cfg = config.unwrap_or_else(|| monitor.mikrotik().get_config());
     let client = MikroTikClient::new(cfg)?;
     client.get_interfaces()
 }
@@ -249,4 +255,150 @@ pub fn get_mikrotik_lan_devices(
     }
     let client = MikroTikClient::new(cfg)?;
     client.get_lan_devices()
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct IpApiLookupPayload {
+    pub ip_info: serde_json::Value,
+    pub dns_info: Option<serde_json::Value>,
+    pub dns_error: Option<String>,
+}
+
+fn sanitize_ip_query(raw: Option<String>) -> String {
+    let mut s = raw.unwrap_or_default().trim().to_string();
+    if let Some(rest) = s
+        .strip_prefix("https://")
+        .or_else(|| s.strip_prefix("http://"))
+    {
+        s = rest.to_string();
+    }
+    if let Some((host_part, _)) = s.split_once('/') {
+        s = host_part.to_string();
+    }
+    if let Some((host_part, _)) = s.split_once('?') {
+        s = host_part.to_string();
+    }
+    s.trim().to_string()
+}
+
+fn generate_edns_subdomain() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos() as u64;
+    let mut state = nanos ^ (std::process::id() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    if state == 0 {
+        state = 0xCAFE_BABE_1234_5678;
+    }
+    const CHARS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut out = String::with_capacity(32);
+    for _ in 0..32 {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        out.push(CHARS[(state as usize) % CHARS.len()] as char);
+    }
+    out
+}
+
+/// Fetch IP geolocation & EDNS resolver telemetry matching https://ip-api.com/
+#[tauri::command]
+pub async fn fetch_ip_api_info(query: Option<String>) -> Result<IpApiLookupPayload, String> {
+    let clean_query = sanitize_ip_query(query);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(7))
+            .build()
+            .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+        let path_query: String = clean_query
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '-' | '_'))
+            .collect();
+
+        let https_url = if path_query.is_empty() {
+            "https://demo.ip-api.com/json/?fields=66842623&lang=en".to_string()
+        } else {
+            format!(
+                "https://demo.ip-api.com/json/{}?fields=66842623&lang=en",
+                path_query
+            )
+        };
+        let http_fallback_url = if path_query.is_empty() {
+            "http://ip-api.com/json/?fields=66842623&lang=en".to_string()
+        } else {
+            format!(
+                "http://ip-api.com/json/{}?fields=66842623&lang=en",
+                path_query
+            )
+        };
+
+        let fetch_ip = || -> Result<serde_json::Value, String> {
+            let resp = client
+                .get(&https_url)
+                .header("Referer", "https://ip-api.com/")
+                .header("Origin", "https://ip-api.com")
+                .send();
+
+            let ok_resp = match resp {
+                Ok(r) if r.status().is_success() => r,
+                _ => client
+                    .get(&http_fallback_url)
+                    .send()
+                    .map_err(|e| format!("IP lookup failed: {}", e))?,
+            };
+
+            if !ok_resp.status().is_success() {
+                return Err(format!("IP-API returned HTTP {}", ok_resp.status()));
+            }
+
+            ok_resp
+                .json::<serde_json::Value>()
+                .map_err(|e| format!("Failed to parse IP-API response: {}", e))
+        };
+
+        let fetch_edns = || -> Result<Option<serde_json::Value>, String> {
+            if !path_query.is_empty() {
+                return Ok(None);
+            }
+            let sub = generate_edns_subdomain();
+            let edns_url = format!("https://{}.edns.ip-api.com/json?lang=en", sub);
+            let resp = client
+                .get(&edns_url)
+                .header("Referer", "https://ip-api.com/")
+                .send()
+                .map_err(|e| format!("DNS lookup failed: {}", e))?;
+            if !resp.status().is_success() {
+                return Err(format!("EDNS returned HTTP {}", resp.status()));
+            }
+            let val = resp
+                .json::<serde_json::Value>()
+                .map_err(|e| format!("Failed to parse EDNS JSON: {}", e))?;
+            Ok(Some(val))
+        };
+
+        let (ip_res, dns_res) = std::thread::scope(|s| {
+            let h1 = s.spawn(fetch_ip);
+            let h2 = s.spawn(fetch_edns);
+            (
+                h1.join().unwrap_or_else(|_| Err("IP lookup thread panicked".to_string())),
+                h2.join().unwrap_or_else(|_| Err("DNS lookup thread panicked".to_string())),
+            )
+        });
+
+        let ip_info = ip_res?;
+        let (dns_info, dns_error) = match dns_res {
+            Ok(v) => (v, None),
+            Err(e) => (None, Some(e)),
+        };
+
+        Ok(IpApiLookupPayload {
+            ip_info,
+            dns_info,
+            dns_error,
+        })
+    })
+    .await
+    .map_err(|e| format!("Lookup task error: {}", e))?
 }

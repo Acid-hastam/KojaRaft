@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -8,17 +9,17 @@ export default {
     extend: {
       colors: {
         obsidian: {
-          950: '#060709',
-          900: '#090A0E', // Pure dark obsidian background
-          850: '#0D0F14',
-          800: '#111319', // Card background
-          750: '#161922',
-          700: '#1C202C',
+          950: '#08090C',
+          900: '#0B0E14',
+          850: '#0D1017',
+          800: '#121622',
+          750: '#141824',
+          700: '#1E2538',
         },
         cyan: {
-          electric: '#0088cc',
-          neon: '#38bdf8',
-          glow: '#0ea5e9',
+          electric: '#0284C7',
+          neon: '#38BDF8',
+          glow: '#67E8F9',
         },
       },
       fontFamily: {

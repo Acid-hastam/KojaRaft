@@ -25,6 +25,15 @@ pub struct ProcessMetadata {
 
 /// Retrieve process name, full exe path, memory usage, and base64 icon for a PID.
 pub fn get_process_metadata(pid: u32) -> ProcessMetadata {
+    get_process_metadata_with_fallback(pid, None)
+}
+
+/// Retrieve process metadata using an optional toolhelp PID -> executable name fallback map
+/// for protected/elevated processes where OpenProcess fails.
+pub fn get_process_metadata_with_fallback(
+    pid: u32,
+    fallback_names: Option<&HashMap<u32, String>>,
+) -> ProcessMetadata {
     if pid == 0 {
         return ProcessMetadata {
             pid: 0,
@@ -87,6 +96,8 @@ pub fn get_process_metadata(pid: u32) -> ProcessMetadata {
             .and_then(|n| n.to_str())
             .unwrap_or(&exe_path)
             .to_string()
+    } else if let Some(fb) = fallback_names.and_then(|m| m.get(&pid)) {
+        fb.clone()
     } else {
         format!("PID:{}", pid)
     };
@@ -143,10 +154,11 @@ fn extract_icon_as_base64(exe_path: &str) -> Option<String> {
             return None;
         }
 
-        let icon = if !hicon_small.is_invalid() {
-            hicon_small
-        } else if !hicon_large.is_invalid() {
+        // Prefer 32x32 large icon so HiDPI UI rendering stays crisp instead of upscaling 16x16
+        let icon = if !hicon_large.is_invalid() {
             hicon_large
+        } else if !hicon_small.is_invalid() {
+            hicon_small
         } else {
             return None;
         };

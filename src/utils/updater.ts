@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
-export const CURRENT_VERSION = '1.1.0';
+export const CURRENT_VERSION = '1.2.0';
 export const GITHUB_REPO = 'Acid-hastam/KojaRaft';
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 export const GITHUB_REPO_URL = `https://github.com/${GITHUB_REPO}`;
@@ -17,76 +17,100 @@ export interface UpdateInfo {
 }
 
 /**
- * Compare two semver strings (e.g., "v1.0.1" vs "1.0.0").
+ * Parse core major.minor.patch tuple and optional pre-release tag.
+ */
+function parseSemver(version: string): { nums: number[]; pre: string } {
+  const clean = version.replace(/^v/i, '').trim().split('+')[0];
+  const [core, ...preParts] = clean.split('-');
+  const nums = core.split('.').map((p) => {
+    const n = parseInt(p, 10);
+    return Number.isFinite(n) ? n : 0;
+  });
+  return { nums, pre: preParts.join('-') };
+}
+
+/**
+ * Compare two semver strings (e.g., "v1.2.1" vs "1.2.0" or "1.2.0-beta.1").
  * Returns:
  *   1 if a > b (a is newer)
  *  -1 if a < b (b is newer)
  *   0 if equal
  */
 export function compareVersions(a: string, b: string): number {
-  const cleanA = a.replace(/^v/i, '').trim();
-  const cleanB = b.replace(/^v/i, '').trim();
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
 
-  const partsA = cleanA.split('.').map((p) => parseInt(p, 10) || 0);
-  const partsB = cleanB.split('.').map((p) => parseInt(p, 10) || 0);
-
-  const len = Math.max(partsA.length, partsB.length);
+  const len = Math.max(pa.nums.length, pb.nums.length, 3);
   for (let i = 0; i < len; i++) {
-    const valA = partsA[i] || 0;
-    const valB = partsB[i] || 0;
+    const valA = pa.nums[i] || 0;
+    const valB = pb.nums[i] || 0;
     if (valA > valB) return 1;
     if (valA < valB) return -1;
+  }
+
+  // Stable release > pre-release with same core version
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  if (pa.pre && pb.pre) {
+    return pa.pre.localeCompare(pb.pre, undefined, { numeric: true });
   }
   return 0;
 }
 
 /**
- * Fetch the latest release info from GitHub
+ * Fetch the latest stable release info from GitHub
  */
 export async function fetchLatestRelease(): Promise<UpdateInfo> {
-  const response = await fetch(GITHUB_RELEASES_API, {
-    headers: {
-      Accept: 'application/vnd.github.v3+json',
-    },
-    // Prevent caching for fresh check
-    cache: 'no-store',
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 8000);
 
-  if (!response.ok) {
-    throw new Error(`GitHub API returned status ${response.status}`);
-  }
+  try {
+    const response = await fetch(GITHUB_RELEASES_API, {
+      headers: {
+        Accept: 'application/vnd.github.v3+json',
+      },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
 
-  const data = await response.json();
-  const tagName = data.tag_name || '';
-  const cleanTag = tagName.replace(/^v/i, '').trim();
-  const hasUpdate = compareVersions(cleanTag, CURRENT_VERSION) > 0;
-
-  // Find direct binary asset if present
-  let downloadUrl = data.html_url || `${GITHUB_REPO_URL}/releases/latest`;
-  if (Array.isArray(data.assets) && data.assets.length > 0) {
-    const exeAsset = data.assets.find((a: any) =>
-      a.name?.toLowerCase().endsWith('.exe')
-    );
-    const zipAsset = data.assets.find((a: any) =>
-      a.name?.toLowerCase().endsWith('.zip')
-    );
-    if (exeAsset?.browser_download_url) {
-      downloadUrl = exeAsset.browser_download_url;
-    } else if (zipAsset?.browser_download_url) {
-      downloadUrl = zipAsset.browser_download_url;
+    if (!response.ok) {
+      throw new Error(`GitHub API returned status ${response.status}`);
     }
-  }
 
-  return {
-    hasUpdate,
-    currentVersion: CURRENT_VERSION,
-    latestVersion: cleanTag || CURRENT_VERSION,
-    releaseName: data.name || `Release ${tagName}`,
-    releaseUrl: data.html_url || `${GITHUB_REPO_URL}/releases/latest`,
-    downloadUrl,
-    releaseNotes: data.body || '',
-    publishedAt: data.published_at || '',
-  };
+    const data = await response.json();
+    const tagName = String(data.tag_name || '');
+    const cleanTag = tagName.replace(/^v/i, '').trim();
+    const isStable = !data.prerelease && !data.draft;
+    const hasUpdate = isStable && Boolean(cleanTag) && compareVersions(cleanTag, CURRENT_VERSION) > 0;
+
+    let downloadUrl = data.html_url || `${GITHUB_REPO_URL}/releases/latest`;
+    if (Array.isArray(data.assets) && data.assets.length > 0) {
+      const exeAsset = data.assets.find((a: any) =>
+        typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.exe')
+      );
+      const zipAsset = data.assets.find((a: any) =>
+        typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.zip')
+      );
+      if (exeAsset?.browser_download_url) {
+        downloadUrl = exeAsset.browser_download_url;
+      } else if (zipAsset?.browser_download_url) {
+        downloadUrl = zipAsset.browser_download_url;
+      }
+    }
+
+    return {
+      hasUpdate,
+      currentVersion: CURRENT_VERSION,
+      latestVersion: cleanTag || CURRENT_VERSION,
+      releaseName: data.name || `Release ${tagName}`,
+      releaseUrl: data.html_url || `${GITHUB_REPO_URL}/releases/latest`,
+      downloadUrl,
+      releaseNotes: data.body || '',
+      publishedAt: data.published_at || '',
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }
 
 /**

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
   Router,
@@ -22,6 +22,8 @@ interface MikroTikModalProps {
   onConfigSaved?: () => void;
 }
 
+const DEFAULT_CUSTOM_LISTS = ['Bypass-VPN', 'Tunnel-VPN', 'Iran-Direct', 'Gaming-Proxy'];
+
 export const MikroTikModal: React.FC<MikroTikModalProps> = ({
   isOpen,
   onClose,
@@ -37,11 +39,12 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
     wan_interface: 'ether1',
     vpn_address_lists: ['vpn_traffic', 'unblock_list'],
     direct_address_lists: ['iran_ips', 'bypass_list'],
-    custom_address_lists: ['Bypass-VPN', 'Tunnel-VPN', 'Iran-Direct', 'Gaming-Proxy'],
+    custom_address_lists: DEFAULT_CUSTOM_LISTS,
     default_target_list: 'Bypass-VPN',
     default_timeout: '02:00:00',
   });
 
+  const [portInput, setPortInput] = useState('80');
   const [newTagInput, setNewTagInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -49,36 +52,95 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
   const [testStatus, setTestStatus] = useState<MikroTikStatus | null>(null);
   const [discoveredInterfaces, setDiscoveredInterfaces] = useState<string[]>([]);
   const [fetchingInterfaces, setFetchingInterfaces] = useState(false);
+  const [ifaceError, setIfaceError] = useState<string | null>(null);
 
-  // Load existing configuration from Rust backend
+  // Smooth open/close transition state
+  const [mounted, setMounted] = useState(isOpen);
+  const [closing, setClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (isOpen) {
-      setLoading(true);
-      setTestStatus(null);
-      setSaveError(null);
-      invoke<MikroTikConfig>('get_mikrotik_config')
-        .then((cfg) => {
-          if (cfg) {
-            setConfig({
-              ...cfg,
-              custom_address_lists:
-                cfg.custom_address_lists && cfg.custom_address_lists.length > 0
-                  ? cfg.custom_address_lists
-                  : ['Bypass-VPN', 'Tunnel-VPN', 'Iran-Direct', 'Gaming-Proxy'],
-              default_target_list: cfg.default_target_list || 'Bypass-VPN',
-              default_timeout: cfg.default_timeout ?? '02:00:00',
-            });
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to load MikroTik config:', err);
-          setSaveError('Failed to load saved configuration.');
-        })
-        .finally(() => setLoading(false));
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
+    if (isOpen) {
+      setMounted(true);
+      setClosing(false);
+    } else if (mounted) {
+      setClosing(true);
+      closeTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        setClosing(false);
+      }, 150);
+    }
+    return () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, [isOpen, mounted]);
+
+  // Escape key closes modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Load saved configuration on open
+  useEffect(() => {
+    if (!isOpen) return;
+    setLoading(true);
+    setTestStatus(null);
+    setSaveError(null);
+    setIfaceError(null);
+    setDiscoveredInterfaces([]);
+
+    invoke<MikroTikConfig>('get_mikrotik_config')
+      .then((cfg) => {
+        if (cfg) {
+          const lists =
+            cfg.custom_address_lists && cfg.custom_address_lists.length > 0
+              ? cfg.custom_address_lists
+              : DEFAULT_CUSTOM_LISTS;
+          const resolvedPort = cfg.port || (cfg.use_ssl ? 443 : 80);
+          setConfig({
+            ...cfg,
+            port: resolvedPort,
+            custom_address_lists: lists,
+            default_target_list: cfg.default_target_list || lists[0] || 'Bypass-VPN',
+            default_timeout: cfg.default_timeout ?? '02:00:00',
+          });
+          setPortInput(String(resolvedPort));
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load MikroTik config:', err);
+        setSaveError('Failed to load saved settings.');
+      })
+      .finally(() => setLoading(false));
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  const buildSanitizedConfig = useCallback((): MikroTikConfig => {
+    const parsedPort = parseInt(portInput, 10);
+    const validPort =
+      Number.isFinite(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
+        ? parsedPort
+        : config.use_ssl
+        ? 443
+        : 80;
+    return {
+      ...config,
+      host: config.host.trim(),
+      port: validPort,
+      username: config.username.trim() || 'admin',
+      wan_interface: config.wan_interface.trim() || 'ether1',
+    };
+  }, [config, portInput]);
+
+  if (!mounted) return null;
 
   const handleAddCustomList = () => {
     const trimmed = newTagInput.trim();
@@ -88,16 +150,17 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
       return;
     }
     const updated = [...config.custom_address_lists, trimmed];
+    const lower = trimmed.toLowerCase();
     setConfig((prev) => ({
       ...prev,
       custom_address_lists: updated,
-      // Auto-categorize if name implies VPN or Direct
+      default_target_list: prev.default_target_list || trimmed,
       vpn_address_lists:
-        trimmed.toLowerCase().includes('vpn') || trimmed.toLowerCase().includes('tunnel') || trimmed.toLowerCase().includes('proxy')
+        lower.includes('vpn') || lower.includes('tunnel') || lower.includes('proxy')
           ? [...prev.vpn_address_lists, trimmed]
           : prev.vpn_address_lists,
       direct_address_lists:
-        trimmed.toLowerCase().includes('direct') || trimmed.toLowerCase().includes('bypass') || trimmed.toLowerCase().includes('iran')
+        lower.includes('direct') || lower.includes('bypass') || lower.includes('iran')
           ? [...prev.direct_address_lists, trimmed]
           : prev.direct_address_lists,
     }));
@@ -108,7 +171,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
     const updated = config.custom_address_lists.filter((l) => l !== listToRemove);
     let nextDefault = config.default_target_list;
     if (config.default_target_list === listToRemove) {
-      nextDefault = updated[0] || 'Bypass-VPN';
+      nextDefault = updated[0] || '';
     }
     setConfig((prev) => ({
       ...prev,
@@ -120,17 +183,20 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
   };
 
   const handleTestConnection = async () => {
+    const sanitized = buildSanitizedConfig();
+    setPortInput(String(sanitized.port));
     try {
       setLoading(true);
       setTestStatus(null);
+      setIfaceError(null);
       const res = await invoke<MikroTikStatus>('test_mikrotik_connection', {
-        config,
+        config: sanitized,
       });
 
       setTestStatus(res);
       if (res.interfaces && res.interfaces.length > 0) {
         setDiscoveredInterfaces(res.interfaces);
-        if (!res.interfaces.includes(config.wan_interface)) {
+        if (!res.interfaces.includes(sanitized.wan_interface)) {
           setConfig((prev) => ({ ...prev, wan_interface: res.interfaces[0] }));
         }
       }
@@ -146,25 +212,35 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
   };
 
   const handleFetchInterfaces = async () => {
+    const sanitized = buildSanitizedConfig();
     try {
       setFetchingInterfaces(true);
-      const ifaces = await invoke<string[]>('get_mikrotik_interfaces');
+      setIfaceError(null);
+      const ifaces = await invoke<string[]>('get_mikrotik_interfaces', {
+        config: sanitized,
+      });
       if (ifaces && ifaces.length > 0) {
         setDiscoveredInterfaces(ifaces);
+        if (!ifaces.includes(sanitized.wan_interface)) {
+          setConfig((prev) => ({ ...prev, wan_interface: ifaces[0] }));
+        }
+      } else {
+        setIfaceError('No interfaces found.');
       }
-    } catch (err) {
-      console.warn('Failed to fetch interfaces:', err);
+    } catch (err: any) {
+      setIfaceError(String(err?.message || err));
     } finally {
       setFetchingInterfaces(false);
     }
   };
 
   const handleSave = async () => {
+    const sanitized = buildSanitizedConfig();
     try {
       setSaving(true);
       setSaveError(null);
-      await invoke('save_mikrotik_config', { config });
-      if (onConfigSaved) onConfigSaved();
+      await invoke('save_mikrotik_config', { config: sanitized });
+      onConfigSaved?.();
       onClose();
     } catch (err: any) {
       console.error('Failed to save MikroTik config:', err);
@@ -177,146 +253,184 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3.5 select-none animate-fadeIn"
+      className={`fixed inset-0 z-50 bg-[var(--backdrop)] backdrop-blur-sm flex items-center justify-center p-4 select-none ${
+        closing ? 'animate-fadeOut' : 'animate-fadeIn'
+      }`}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-obsidian-900/95 border border-white/[0.08] backdrop-blur-md rounded-xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden text-slate-200 animate-modalIn"
+        className={`bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl shadow-[var(--modal-shadow)] w-full max-w-[420px] flex flex-col overflow-hidden text-[var(--text-primary)] ${
+          closing ? 'animate-modalOut' : 'animate-modalIn'
+        }`}
       >
-        {/* Modal Header */}
-        <div className="px-4 py-3 bg-obsidian-850 border-b border-white/[0.05] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-cyan-electric/15 border border-cyan-electric/30 flex items-center justify-center">
-              <Router className="w-3.5 h-3.5 text-cyan-neon" />
+        {/* Header */}
+        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-border)] flex items-center justify-center">
+              <Router className="w-4 h-4 text-[var(--accent)]" />
             </div>
-            <div>
-              <h2 className="font-sans font-bold text-xs tracking-tight text-slate-100 flex items-center gap-1.5">
-                <span>MikroTik RouterOS</span>
-                <span className="text-[9px] font-mono px-1 py-[0.5px] bg-cyan-electric/20 text-cyan-neon rounded font-semibold">
-                  v7 REST
-                </span>
+            <div className="flex items-center gap-2">
+              <h2 className="font-sans font-semibold text-[13.5px] tracking-tight text-[var(--text-primary)]">
+                MikroTik RouterOS
               </h2>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] rounded font-medium">
+                v7 REST
+              </span>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-white/[0.06] rounded transition-colors"
+            className="w-6 h-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] rounded-md transition-colors"
+            title="Close"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-3.5 space-y-3 overflow-y-auto max-h-[75vh] text-[11px] font-sans">
+        {/* Body */}
+        <div className="p-4 space-y-3.5 overflow-y-auto max-h-[75vh] text-xs font-sans">
           {/* Master Enable Toggle */}
-          <div className="p-2 rounded-lg bg-obsidian-800 border border-white/[0.04] flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
               <span
-                className={`w-2 h-2 rounded-full ${
-                  config.enabled ? 'bg-cyan-neon shadow-[0_0_6px_rgba(56,189,248,0.8)]' : 'bg-slate-600'
+                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                  config.enabled
+                    ? 'bg-[var(--accent)] shadow-[var(--accent-glow)]'
+                    : 'bg-[var(--text-faint)]'
                 }`}
               />
               <div className="flex flex-col">
-                <span className="font-semibold text-slate-200 text-xs">RouterOS Gateway Engine</span>
-                <span className="text-[10px] text-slate-400">Real-time WAN telemetry & live split-routing</span>
+                <span className="font-semibold text-[var(--text-primary)] text-xs">
+                  Gateway Engine
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  WAN telemetry & live split-routing
+                </span>
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => setConfig((p) => ({ ...p, enabled: !p.enabled }))}
-              className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                config.enabled ? 'bg-cyan-neon justify-end' : 'bg-obsidian-700 justify-start'
+              className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-all duration-150 ${
+                config.enabled
+                  ? 'bg-[var(--accent)] justify-end'
+                  : 'bg-[var(--bg-active-pill)] border border-[var(--border-default)] justify-start'
               }`}
             >
-              <span className="w-4 h-4 rounded-full bg-obsidian-950 shadow-md transform transition-transform" />
+              <span className="w-4 h-4 rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform" />
             </button>
           </div>
 
-          {/* Connection Parameters: Host, Port, SSL */}
+          {/* Host & Port */}
           <div className="space-y-2">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               <div className="col-span-2">
-                <label className="text-[10px] text-slate-400 font-medium block mb-1">Router IP / Host</label>
+                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                  Router IP / Host
+                </label>
                 <input
                   type="text"
                   value={config.host}
                   onChange={(e) => setConfig((p) => ({ ...p, host: e.target.value }))}
                   placeholder="192.168.88.1"
-                  className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)] transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] text-slate-400 font-medium block mb-1">Port</label>
+                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                  Port
+                </label>
                 <input
-                  type="number"
-                  value={config.port}
-                  onChange={(e) => setConfig((p) => ({ ...p, port: parseInt(e.target.value, 10) || 80 }))}
+                  type="text"
+                  inputMode="numeric"
+                  value={portInput}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 5);
+                    setPortInput(digits);
+                  }}
+                  onBlur={() => {
+                    const n = parseInt(portInput, 10);
+                    if (!Number.isFinite(n) || n < 1 || n > 65535) {
+                      setPortInput(String(config.use_ssl ? 443 : 80));
+                    }
+                  }}
                   placeholder="80"
-                  className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)] transition-colors"
                 />
               </div>
             </div>
 
-            {/* SSL Toggle */}
-            <label className="flex items-center gap-2 cursor-pointer select-none text-[10px] text-slate-400 hover:text-slate-200">
+            <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               <input
                 type="checkbox"
                 checked={config.use_ssl}
                 onChange={(e) => {
                   const useSsl = e.target.checked;
+                  const currentPort = parseInt(portInput, 10);
+                  let nextPort = portInput;
+                  if (useSsl && currentPort === 80) nextPort = '443';
+                  else if (!useSsl && currentPort === 443) nextPort = '80';
+                  setPortInput(nextPort);
                   setConfig((p) => ({
                     ...p,
                     use_ssl: useSsl,
-                    port: useSsl && p.port === 80 ? 443 : !useSsl && p.port === 443 ? 80 : p.port,
+                    port: parseInt(nextPort, 10) || (useSsl ? 443 : 80),
                   }));
                 }}
-                className="rounded bg-obsidian-800 border-white/[0.1] text-cyan-neon focus:ring-0"
+                className="rounded border-[var(--border-default)] accent-[var(--accent)]"
               />
-              <Shield className="w-3 h-3 text-cyan-neon/70" />
-              <span>Use HTTPS / SSL (port 443 with self-signed certificate)</span>
+              <Shield className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>Use HTTPS (accepts self-signed certificates)</span>
             </label>
           </div>
 
-          {/* Credentials: Username & Password */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* Credentials */}
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[10px] text-slate-400 font-medium block mb-1">Username</label>
+              <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                Username
+              </label>
               <input
                 type="text"
                 value={config.username}
                 onChange={(e) => setConfig((p) => ({ ...p, username: e.target.value }))}
                 placeholder="admin"
-                className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)] transition-colors"
               />
             </div>
 
             <div>
-              <label className="text-[10px] text-slate-400 font-medium block mb-1">Password</label>
+              <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                Password
+              </label>
               <input
                 type="password"
                 value={config.password}
                 onChange={(e) => setConfig((p) => ({ ...p, password: e.target.value }))}
                 placeholder="••••••••"
-                className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)] transition-colors"
               />
             </div>
           </div>
 
-          {/* WAN Interface Selector */}
+          {/* WAN Interface */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[10px] text-slate-400 font-medium">WAN Interface</label>
+              <label className="text-[11px] text-[var(--text-secondary)] font-medium">
+                WAN Interface
+              </label>
               <button
                 type="button"
                 onClick={handleFetchInterfaces}
                 disabled={fetchingInterfaces}
-                className="text-[9px] text-cyan-neon hover:underline flex items-center gap-0.5"
+                className="text-[11px] text-[var(--accent)] hover:underline flex items-center gap-1"
               >
-                <RefreshCw className={`w-2.5 h-2.5 ${fetchingInterfaces ? 'animate-spin' : ''}`} />
-                <span>Scan interfaces</span>
+                <RefreshCw className={`w-3 h-3 ${fetchingInterfaces ? 'animate-spin' : ''}`} />
+                <span>Scan</span>
               </button>
             </div>
 
@@ -324,7 +438,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               <select
                 value={config.wan_interface}
                 onChange={(e) => setConfig((p) => ({ ...p, wan_interface: e.target.value }))}
-                className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
               >
                 {discoveredInterfaces.map((iface) => (
                   <option key={iface} value={iface}>
@@ -338,57 +452,68 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                 value={config.wan_interface}
                 onChange={(e) => setConfig((p) => ({ ...p, wan_interface: e.target.value }))}
                 placeholder="ether1 or pppoe-out1"
-                className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)] transition-colors"
               />
+            )}
+
+            {ifaceError && (
+              <p className="mt-1 text-[10.5px] font-mono text-[var(--danger)] truncate">
+                {ifaceError}
+              </p>
             )}
           </div>
 
-          {/* Dynamic Custom Address Lists Manager (Tag/Chip Input) */}
-          <div className="space-y-2 pt-1 border-t border-white/[0.04]">
+          {/* Address Lists Manager */}
+          <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
-                <Tag className="w-3 h-3 text-cyan-neon" />
-                <span>Custom Address Lists Manager</span>
+              <label className="text-[11px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+                <Tag className="w-3 h-3 text-[var(--accent)]" />
+                <span>Address Lists</span>
               </label>
-              <span className="text-[9px] text-slate-500 font-mono">
+              <span className="text-[10.5px] text-[var(--text-muted)] font-mono">
                 {config.custom_address_lists.length} lists
               </span>
             </div>
 
-            {/* Chips Box */}
-            <div className="bg-obsidian-850 border border-white/[0.05] rounded-lg p-2 min-h-[52px] flex flex-wrap gap-1.5 items-center">
+            <div className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-lg p-2 min-h-[50px] flex flex-wrap gap-1.5 items-center">
               {config.custom_address_lists.map((listName) => {
                 const isDefault = config.default_target_list === listName;
                 return (
                   <span
                     key={listName}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border transition-all ${
+                    onClick={() => setConfig((p) => ({ ...p, default_target_list: listName }))}
+                    title="Click to set as default target list"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border cursor-pointer transition-colors ${
                       isDefault
-                        ? 'bg-cyan-electric/20 border-cyan-neon/50 text-cyan-neon shadow-[0_0_6px_rgba(56,189,248,0.25)]'
-                        : 'bg-obsidian-800 border-white/[0.08] text-slate-300 hover:border-white/[0.2]'
+                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
                     }`}
                   >
-                    {isDefault && <Star className="w-2.5 h-2.5 fill-cyan-neon text-cyan-neon" />}
+                    {isDefault && <Star className="w-2.5 h-2.5 fill-current" />}
                     <span>{listName}</span>
                     <button
                       type="button"
-                      onClick={() => handleRemoveCustomList(listName)}
-                      className="text-slate-500 hover:text-rose-400 transition-colors ml-0.5"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveCustomList(listName);
+                      }}
+                      className="text-[var(--text-faint)] hover:text-[var(--danger)] transition-colors ml-0.5"
                       title="Remove list"
                     >
-                      <X className="w-2.5 h-2.5" />
+                      <X className="w-3 h-3" />
                     </button>
                   </span>
                 );
               })}
 
               {config.custom_address_lists.length === 0 && (
-                <span className="text-[10px] text-slate-500 italic">No custom lists defined yet.</span>
+                <span className="text-[11px] text-[var(--text-muted)] italic">
+                  No lists configured.
+                </span>
               )}
             </div>
 
-            {/* Add Tag Input */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <input
                 type="text"
                 value={newTagInput}
@@ -399,30 +524,31 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                     handleAddCustomList();
                   }
                 }}
-                placeholder="New list name (e.g. Gaming-Proxy)..."
-                className="flex-1 bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-cyan-neon/40"
+                placeholder="Add list name..."
+                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
                 onClick={handleAddCustomList}
-                className="px-2.5 py-1 bg-obsidian-800 hover:bg-cyan-electric/20 border border-white/[0.08] hover:border-cyan-neon/40 text-cyan-neon rounded text-[10px] font-medium flex items-center gap-1 transition-all"
+                className="px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--accent-tint)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-[var(--accent)] rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
               </button>
             </div>
 
-            {/* Default Target List & Default TTL */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <div>
-                <label className="text-[10px] text-slate-400 font-medium block mb-1 flex items-center gap-1">
-                  <Star className="w-2.5 h-2.5 text-cyan-neon" />
-                  <span>Default Target List</span>
+                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
+                  <Star className="w-3 h-3 text-[var(--accent)]" />
+                  <span>Default List</span>
                 </label>
                 <select
                   value={config.default_target_list}
-                  onChange={(e) => setConfig((p) => ({ ...p, default_target_list: e.target.value }))}
-                  className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[10px] focus:outline-none focus:border-cyan-neon/40"
+                  onChange={(e) =>
+                    setConfig((p) => ({ ...p, default_target_list: e.target.value }))
+                  }
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]"
                 >
                   {config.custom_address_lists.map((list) => (
                     <option key={list} value={list}>
@@ -433,40 +559,39 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] text-slate-400 font-medium block mb-1 flex items-center gap-1">
-                  <Clock className="w-2.5 h-2.5 text-cyan-neon" />
-                  <span>RouterOS Native TTL</span>
+                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-[var(--accent)]" />
+                  <span>Entry TTL</span>
                 </label>
                 <input
                   type="text"
                   value={config.default_timeout ?? ''}
-                  onChange={(e) => setConfig((p) => ({ ...p, default_timeout: e.target.value || null }))}
-                  placeholder="02:00:00 (or blank)"
-                  className="w-full bg-obsidian-800 border border-white/[0.06] rounded px-2 py-1 text-slate-200 font-mono text-[10px] focus:outline-none focus:border-cyan-neon/40"
+                  onChange={(e) =>
+                    setConfig((p) => ({ ...p, default_timeout: e.target.value || null }))
+                  }
+                  placeholder="02:00:00"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
-            <span className="text-[9px] text-slate-500 block">
-              RouterOS automatically purges expired IPs after TTL (e.g. 02:00:00 = 2 hours, 1d = 1 day).
-            </span>
           </div>
 
-          {/* Test Connection Button & Result Box */}
-          <div className="pt-2">
+          {/* Test Connection */}
+          <div className="pt-1">
             <button
               type="button"
               onClick={handleTestConnection}
               disabled={loading}
-              className="w-full py-1.5 px-3 bg-obsidian-800 hover:bg-obsidian-750 border border-white/[0.08] hover:border-cyan-neon/40 text-slate-200 rounded font-medium text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-sm"
+              className="w-full py-2 px-3 bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-[var(--text-primary)] rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-3 h-3 animate-spin text-cyan-neon" />
-                  <span>Connecting to RouterOS...</span>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent)]" />
+                  <span>Testing connection...</span>
                 </>
               ) : (
                 <>
-                  <Server className="w-3 h-3 text-cyan-neon" />
+                  <Server className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>Test Connection</span>
                 </>
               )}
@@ -474,45 +599,47 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
 
             {testStatus && (
               <div
-                className={`mt-2 p-2 rounded border text-[10px] font-mono ${
+                className={`mt-2.5 p-2.5 rounded-lg border text-[11px] font-mono animate-fadeIn ${
                   testStatus.connected
-                    ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
-                    : 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+                    ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success)]'
+                    : 'bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)]'
                 }`}
               >
                 {testStatus.connected ? (
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1 font-bold">
-                      <Check className="w-3 h-3 text-emerald-400" />
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Check className="w-3.5 h-3.5" />
                       <span>Connected: {testStatus.identity || 'MikroTik'}</span>
                     </div>
-                    <div className="text-emerald-400/80 text-[9px]">
-                      RouterOS {testStatus.version} • {testStatus.board_name} • {testStatus.interfaces.length} ifaces
+                    <div className="opacity-85 text-[10.5px]">
+                      RouterOS {testStatus.version} · {testStatus.board_name} ·{' '}
+                      {testStatus.interfaces.length} interfaces
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-1">
-                    <AlertCircle className="w-3 h-3 text-rose-400 flex-shrink-0 mt-0.5" />
-                    <span className="break-words">{testStatus.error || 'Connection timed out'}</span>
+                  <div className="flex items-start gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                    <span className="break-words">{testStatus.error || 'Connection failed'}</span>
                   </div>
                 )}
               </div>
             )}
+
             {saveError && (
-              <div className="mt-2 p-2 rounded border bg-rose-950/40 border-rose-500/30 text-rose-300 text-[10px] font-mono flex items-start gap-1">
-                <AlertCircle className="w-3 h-3 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div className="mt-2.5 p-2.5 rounded-lg border bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)] text-[11px] font-mono flex items-start gap-1.5 animate-fadeIn">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                 <span className="break-words">{saveError}</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-4 py-3 bg-obsidian-850 border-t border-white/[0.05] flex items-center justify-between">
+        {/* Footer */}
+        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-t border-[var(--border-default)] flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="text-xs text-slate-400 hover:text-slate-200 transition-colors"
+            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-1 rounded-md transition-colors"
           >
             Cancel
           </button>
@@ -521,16 +648,10 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="px-3 py-1.5 bg-cyan-electric hover:bg-cyan-neon text-obsidian-950 font-bold text-xs rounded transition-all flex items-center gap-1 shadow-sm shadow-cyan-neon/20"
+            className="px-3.5 py-1.5 bg-[var(--accent)] hover:opacity-90 text-[var(--on-accent)] font-semibold text-xs rounded-lg transition-all flex items-center gap-1.5 active:scale-95"
           >
-            {saving ? (
-              <span>Saving...</span>
-            ) : (
-              <>
-                <span>Save & Apply</span>
-                <ArrowRight className="w-3 h-3" />
-              </>
-            )}
+            <span>{saving ? 'Saving...' : 'Save'}</span>
+            {!saving && <ArrowRight className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>

@@ -90,3 +90,44 @@ export interface NetworkUpdatePayload {
   processes: ProcessNetworkStats[];
   router_stats?: RouterStats;
 }
+
+export interface IpApiData {
+  query?: string;
+  status?: string;
+  message?: string;
+  continent?: string;
+  continentCode?: string;
+  country?: string;
+  countryCode?: string;
+  region?: string;
+  regionName?: string;
+  city?: string;
+  district?: string;
+  zip?: string;
+  lat?: number;
+  lon?: number;
+  timezone?: string;
+  offset?: number;
+  currency?: string;
+  isp?: string;
+  org?: string;
+  as?: string;
+  asname?: string;
+  reverse?: string;
+  mobile?: boolean;
+  proxy?: boolean;
+  hosting?: boolean;
+}
+
+export interface IpApiDnsData {
+  dns?: {
+    geo?: string;
+    ip?: string;
+  };
+}
+
+export interface IpApiLookupPayload {
+  ip_info: IpApiData;
+  dns_info?: IpApiDnsData | null;
+  dns_error?: string | null;
+}

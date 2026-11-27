@@ -4,13 +4,21 @@ pub mod network_monitor;
 pub mod process_info;
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
 use crate::commands::*;
 use crate::network_monitor::NetworkMonitor;
+
+fn restore_and_focus_window(window: &tauri::WebviewWindow) {
+    if window.is_minimized().unwrap_or(false) {
+        let _ = window.unminimize();
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,12 +32,24 @@ pub fn run() {
         .setup(move |app| {
             let app_handle = app.handle().clone();
 
-            // Background sampling thread (1000ms tick)
+            // Background sampling thread (drift-compensated 1000ms tick)
             std::thread::spawn(move || {
+                // Establish initial socket/interface baselines immediately
+                let _ = monitor_bg.tick();
+                let mut next_tick = Instant::now() + Duration::from_millis(1000);
                 loop {
-                    std::thread::sleep(Duration::from_millis(1000));
+                    let now = Instant::now();
+                    if let Some(remaining) = next_tick.checked_duration_since(now) {
+                        std::thread::sleep(remaining);
+                    }
                     let payload = monitor_bg.tick();
                     let _ = app_handle.emit("network-update", &payload);
+
+                    next_tick += Duration::from_millis(1000);
+                    let after = Instant::now();
+                    if next_tick < after {
+                        next_tick = after + Duration::from_millis(1000);
+                    }
                 }
             });
 
@@ -62,8 +82,7 @@ pub fn run() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
                         if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
+                            restore_and_focus_window(&window);
                         }
                     }
                     "reset" => {
@@ -72,8 +91,7 @@ pub fn run() {
                     }
                     "update" => {
                         if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
+                            restore_and_focus_window(&window);
                             let _ = window.emit("check-for-updates", ());
                         }
                     }
@@ -94,11 +112,12 @@ pub fn run() {
                     {
                         let app = tray.app_handle();
                         if let Some(window) = app.get_webview_window("main") {
-                            if window.is_visible().unwrap_or(false) {
+                            let is_visible = window.is_visible().unwrap_or(false);
+                            let is_minimized = window.is_minimized().unwrap_or(false);
+                            if is_visible && !is_minimized {
                                 let _ = window.hide();
                             } else {
-                                let _ = window.show();
-                                let _ = window.set_focus();
+                                restore_and_focus_window(&window);
                             }
                         }
                     }
@@ -128,6 +147,7 @@ pub fn run() {
             set_app_auto_sync_rule,
             get_app_auto_sync_rules,
             get_mikrotik_lan_devices,
+            fetch_ip_api_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running KojaRaft application");

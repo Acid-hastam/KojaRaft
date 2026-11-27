@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -230,7 +231,19 @@ impl MikroTikClient {
 
     fn base_url(&self) -> String {
         let scheme = if self.config.use_ssl { "https" } else { "http" };
-        format!("{}://{}:{}", scheme, self.config.host, self.config.port)
+        let mut host = self.config.host.trim();
+        if let Some(stripped) = host
+            .strip_prefix("https://")
+            .or_else(|| host.strip_prefix("http://"))
+        {
+            host = stripped;
+        }
+        host = host.trim_end_matches('/');
+        if host.contains(':') && !host.starts_with('[') {
+            format!("{}://[{}]:{}", scheme, host, self.config.port)
+        } else {
+            format!("{}://{}:{}", scheme, host, self.config.port)
+        }
     }
 
     fn auth_request(
@@ -347,7 +360,8 @@ impl MikroTikClient {
         let base = self.base_url();
         let mon_url = format!("{}/rest/interface/monitor-traffic", base);
 
-        // RouterOS v7 REST API: command flags like `once` expect `""` (empty string) in JSON body
+        // RouterOS v7 REST API: command flags like `once` expect `""` (empty string) in JSON body.
+        // Only fall back on HTTP status errors (not network timeouts/connect failures, which would triple latency).
         let post_empty_once = self
             .auth_request(self.http.post(&mon_url))
             .json(&serde_json::json!({
@@ -357,8 +371,8 @@ impl MikroTikClient {
             .send();
 
         let response = match post_empty_once {
-            Ok(resp) if resp.status().is_success() => Ok(resp),
-            _ => {
+            Ok(resp) if resp.status().is_success() => resp,
+            Ok(_err_resp) => {
                 // Fallback 1: some ROS builds accept boolean `true`
                 let post_bool_once = self
                     .auth_request(self.http.post(&mon_url))
@@ -368,20 +382,23 @@ impl MikroTikClient {
                     }))
                     .send();
                 match post_bool_once {
-                    Ok(resp) if resp.status().is_success() => Ok(resp),
-                    _ => {
+                    Ok(resp) if resp.status().is_success() => resp,
+                    Ok(_) => {
                         // Fallback 2: GET with query params
                         let encoded_wan = wan.replace(' ', "%20");
                         let get_url = format!(
                             "{}/rest/interface/monitor-traffic?interface={}&once=",
                             base, encoded_wan
                         );
-                        self.auth_request(self.http.get(&get_url)).send()
+                        self.auth_request(self.http.get(&get_url))
+                            .send()
+                            .map_err(|e| format!("Monitor traffic request failed: {}", e))?
                     }
+                    Err(e) => return Err(format!("Monitor traffic request failed: {}", e)),
                 }
             }
-        }
-        .map_err(|e| format!("Monitor traffic request failed: {}", e))?;
+            Err(e) => return Err(format!("Monitor traffic request failed: {}", e)),
+        };
 
         if !response.status().is_success() {
             let status = response.status();
@@ -403,14 +420,16 @@ impl MikroTikClient {
         let rx_bps = parse_json_u64(item.get("rx-bits-per-second"));
         let tx_bps = parse_json_u64(item.get("tx-bits-per-second"));
 
-        // Convert bits/sec to bytes/sec; fallback to byte-per-second if bits field is absent/0
-        let rx_bytes = if item.get("rx-bits-per-second").is_some() {
+        // Convert bits/sec to bytes/sec; fallback to byte-per-second if bits field is absent/null
+        let has_rx_bits = item.get("rx-bits-per-second").is_some_and(|v| !v.is_null());
+        let rx_bytes = if has_rx_bits && (rx_bps > 0 || item.get("rx-byte-per-second").is_none()) {
             rx_bps / 8
         } else {
             parse_json_u64(item.get("rx-byte-per-second"))
         };
 
-        let tx_bytes = if item.get("tx-bits-per-second").is_some() {
+        let has_tx_bits = item.get("tx-bits-per-second").is_some_and(|v| !v.is_null());
+        let tx_bytes = if has_tx_bits && (tx_bps > 0 || item.get("tx-byte-per-second").is_none()) {
             tx_bps / 8
         } else {
             parse_json_u64(item.get("tx-byte-per-second"))
@@ -744,6 +763,10 @@ pub fn save_config_to_disk(cfg: &MikroTikConfig) -> Result<(), String> {
     std::fs::write(path, json).map_err(|e| format!("Failed to write config: {}", e))
 }
 
+/// Re-sync interval for cached synced IPs so RouterOS TTL expirations get refreshed for long-lived apps
+const SYNCED_IP_REFRESH_INTERVAL: Duration = Duration::from_secs(1800);
+const MAX_CONCURRENT_SYNC_WORKERS: usize = 6;
+
 /// Global MikroTik Manager that performs non-blocking background polling & caching
 pub struct MikroTikManager {
     config: Arc<RwLock<MikroTikConfig>>,
@@ -751,8 +774,9 @@ pub struct MikroTikManager {
     vpn_matcher: Arc<RwLock<IpMatcher>>,
     direct_matcher: Arc<RwLock<IpMatcher>>,
     router_identity: Arc<RwLock<Option<String>>>,
-    synced_ips: Arc<RwLock<HashSet<(String, String)>>>,
+    synced_ips: Arc<RwLock<HashMap<(String, String), Instant>>>,
     in_flight_ips: Arc<Mutex<HashMap<(String, String), Instant>>>,
+    active_sync_workers: Arc<AtomicUsize>,
     http_client: reqwest::blocking::Client,
     force_refresh_lists: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -765,8 +789,9 @@ impl MikroTikManager {
         let vpn_matcher = Arc::new(RwLock::new(IpMatcher::new()));
         let direct_matcher = Arc::new(RwLock::new(IpMatcher::new()));
         let router_identity = Arc::new(RwLock::new(None));
-        let synced_ips = Arc::new(RwLock::new(HashSet::new()));
+        let synced_ips = Arc::new(RwLock::new(HashMap::new()));
         let in_flight_ips = Arc::new(Mutex::new(HashMap::new()));
+        let active_sync_workers = Arc::new(AtomicUsize::new(0));
         let force_refresh_lists = Arc::new(std::sync::atomic::AtomicBool::new(true));
 
         let http_client = MikroTikClient::build_http_client().unwrap_or_else(|_| {
@@ -781,6 +806,7 @@ impl MikroTikManager {
             router_identity: Arc::clone(&router_identity),
             synced_ips: Arc::clone(&synced_ips),
             in_flight_ips: Arc::clone(&in_flight_ips),
+            active_sync_workers: Arc::clone(&active_sync_workers),
             http_client: http_client.clone(),
             force_refresh_lists: Arc::clone(&force_refresh_lists),
         });
@@ -940,14 +966,14 @@ impl MikroTikManager {
     /// Forget a specific IP from the synced cache (e.g. after manual removal)
     pub fn forget_synced_ip(&self, ip: &str) {
         let bare = strip_port(ip);
-        self.synced_ips.write().retain(|(_, cached_ip)| cached_ip != &bare);
+        self.synced_ips.write().retain(|(_, cached_ip), _| cached_ip != &bare);
         self.in_flight_ips.lock().retain(|(_, cached_ip), _| cached_ip != &bare);
     }
 
     /// Forget all cached IPs for a given app (e.g. after manual purge)
     pub fn forget_synced_app(&self, app_name: &str) {
         let app_lower = app_name.trim().to_ascii_lowercase();
-        self.synced_ips.write().retain(|(app, _)| app != &app_lower);
+        self.synced_ips.write().retain(|(app, _), _| app != &app_lower);
         self.in_flight_ips.lock().retain(|(app, _), _| app != &app_lower);
     }
 
@@ -976,13 +1002,21 @@ impl MikroTikManager {
             if rule.enabled && !rule.target_list.trim().is_empty() {
                 let key = (app_lower.clone(), ip_str.clone());
 
-                if self.synced_ips.read().contains(&key) {
+                if let Some(synced_at) = self.synced_ips.read().get(&key) {
+                    if synced_at.elapsed() < SYNCED_IP_REFRESH_INTERVAL {
+                        return;
+                    }
+                }
+
+                // Cap concurrent background sync threads so connection bursts cannot trigger thread storms
+                if self.active_sync_workers.load(Ordering::Relaxed) >= MAX_CONCURRENT_SYNC_WORKERS {
                     return;
                 }
 
                 // Deduplicate in-flight requests and enforce a 5-second retry cooldown after failures
                 {
                     let mut in_flight = self.in_flight_ips.lock();
+                    in_flight.retain(|_, ts| ts.elapsed() < Duration::from_secs(60));
                     if let Some(last_attempt) = in_flight.get(&key) {
                         if last_attempt.elapsed() < Duration::from_secs(5) {
                             return;
@@ -991,11 +1025,13 @@ impl MikroTikManager {
                     in_flight.insert(key.clone(), Instant::now());
                 }
 
+                self.active_sync_workers.fetch_add(1, Ordering::Relaxed);
                 let target_list = rule.target_list.clone();
                 let timeout = rule.timeout.clone();
                 let app_name_owned = app_name.to_string();
                 let synced_clone = Arc::clone(&self.synced_ips);
                 let in_flight_clone = Arc::clone(&self.in_flight_ips);
+                let workers_clone = Arc::clone(&self.active_sync_workers);
                 let http_clone = self.http_client.clone();
 
                 std::thread::spawn(move || {
@@ -1007,7 +1043,7 @@ impl MikroTikManager {
                         timeout.as_deref(),
                     ) {
                         Ok(()) => {
-                            synced_clone.write().insert(key.clone());
+                            synced_clone.write().insert(key.clone(), Instant::now());
                             in_flight_clone.lock().remove(&key);
                         }
                         Err(e) => {
@@ -1020,6 +1056,7 @@ impl MikroTikManager {
                             in_flight_clone.lock().insert(key, Instant::now());
                         }
                     }
+                    workers_clone.fetch_sub(1, Ordering::Relaxed);
                 });
             }
         }
@@ -1052,7 +1089,7 @@ impl MikroTikManager {
                                     deleted, app_name_owned, target_list
                                 );
                             }
-                            synced_ips_clone.write().retain(|(app, _)| app != &app_lower);
+                            synced_ips_clone.write().retain(|(app, _), _| app != &app_lower);
                             in_flight_clone.lock().retain(|(app, _), _| app != &app_lower);
                         }
                         Err(e) => {
@@ -1077,7 +1114,7 @@ impl MikroTikManager {
                 .map(|r| r.target_list.clone());
             // If target list changed or rule disabled/enabled, clear cached synced IPs for this app
             if prev_target.as_deref() != Some(rule.target_list.as_str()) || !rule.enabled {
-                self.synced_ips.write().retain(|(app, _)| app != &app_lower);
+                self.synced_ips.write().retain(|(app, _), _| app != &app_lower);
                 self.in_flight_ips.lock().retain(|(app, _), _| app != &app_lower);
             }
             cfg.auto_sync_rules.insert(app_lower, rule);
@@ -1088,5 +1125,35 @@ impl MikroTikManager {
 
     pub fn get_app_rules(&self) -> HashMap<String, AppAutoSyncRule> {
         self.config.read().auto_sync_rules.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_base_url_sanitizes_host_and_ipv6() {
+        let mut cfg = MikroTikConfig::default();
+        cfg.host = "  http://192.168.88.1/  ".to_string();
+        cfg.port = 8080;
+        let client = MikroTikClient::new(cfg.clone()).unwrap();
+        assert_eq!(client.base_url(), "http://192.168.88.1:8080");
+
+        cfg.use_ssl = true;
+        cfg.host = "fd00::1".to_string();
+        cfg.port = 443;
+        let client_v6 = MikroTikClient::new(cfg).unwrap();
+        assert_eq!(client_v6.base_url(), "https://[fd00::1]:443");
+    }
+
+    #[test]
+    fn test_ip_matcher_exact_and_cidr() {
+        let mut matcher = IpMatcher::new();
+        matcher.add("149.154.167.91");
+        matcher.add("198.18.0.0/15");
+        assert!(matcher.matches(Ipv4Addr::new(149, 154, 167, 91)));
+        assert!(matcher.matches(Ipv4Addr::new(198, 19, 12, 34)));
+        assert!(!matcher.matches(Ipv4Addr::new(8, 8, 8, 8)));
     }
 }
