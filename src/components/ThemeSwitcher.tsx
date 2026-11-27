@@ -18,7 +18,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = memo(({ mode, onChang
     <div
       role="group"
       aria-label="Theme"
-      className="flex items-center p-0.5 rounded-md bg-[var(--bg-base)] border border-[var(--border-default)] no-drag"
+      className="flex items-center p-[2px] rounded-md bg-[var(--bg-base)] border border-[var(--border-default)] no-drag"
     >
       {OPTIONS.map(({ id, label, icon: Icon }) => {
         const isActive = mode === id;
@@ -32,13 +32,13 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = memo(({ mode, onChang
             }}
             aria-pressed={isActive}
             title={label}
-            className={`w-5 h-5 rounded-[4px] flex items-center justify-center transition-all duration-150 active:scale-95 ${
+            className={`w-[20px] h-[20px] rounded-[4px] flex items-center justify-center transition-all duration-150 active:scale-95 ${
               isActive
                 ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm border border-[var(--border-default)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
-            <Icon className="w-3 h-3" />
+            <Icon className="w-[12px] h-[12px]" />
           </button>
         );
       })}

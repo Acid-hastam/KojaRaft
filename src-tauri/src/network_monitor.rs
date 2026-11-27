@@ -451,9 +451,10 @@ impl NetworkMonitor {
             }
         }
 
-        // On-App-Exit Auto Cleanup: 5-second grace period
-        let apps_with_sockets: HashSet<String> = pid_sockets
-            .keys()
+        // On-App-Exit Auto Cleanup: 3-second grace period across any tracked app
+        // (covers both apps with active sockets and running apps with cleanup_on_exit enabled)
+        let active_tracked_apps: HashSet<String> = observed_pids
+            .iter()
             .filter_map(|pid| pid_meta_cache.get(pid).map(|m| m.name.to_ascii_lowercase()))
             .collect();
 
@@ -461,23 +462,27 @@ impl NetworkMonitor {
             let mut tracked = self.tracked_active_apps.lock();
             let mut absent_ticks = self.absent_app_ticks.lock();
 
-            for app in &apps_with_sockets {
+            for app in &active_tracked_apps {
                 tracked.insert(app.clone());
                 absent_ticks.remove(app);
             }
 
+            // Ensure any already-running app whose cleanup_on_exit rule was toggled on is tracked
+            for (app_lower, rule) in self.mikrotik.get_app_rules() {
+                if rule.enabled && rule.cleanup_on_exit && proc_scan.running_names.contains(&app_lower) {
+                    tracked.insert(app_lower);
+                }
+            }
+
             let tracked_snapshot: Vec<String> = tracked.iter().cloned().collect();
             for app in tracked_snapshot {
-                if apps_with_sockets.contains(&app) {
-                    continue;
-                }
-                if proc_scan.running_names.contains(&app) {
+                if active_tracked_apps.contains(&app) || proc_scan.running_names.contains(&app) {
                     absent_ticks.remove(&app);
                     continue;
                 }
                 let ticks = absent_ticks.entry(app.clone()).or_insert(0);
                 *ticks = ticks.saturating_add(1);
-                if *ticks >= 5 {
+                if *ticks >= 3 {
                     self.mikrotik.handle_app_inactive(&app);
                     tracked.remove(&app);
                     absent_ticks.remove(&app);

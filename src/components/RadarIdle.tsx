@@ -12,7 +12,6 @@ export const RadarIdle: React.FC<RadarIdleProps> = ({
 }) => {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 select-none animate-fadeIn">
-      {/* Concentric Radar Rings */}
       <div className="relative flex items-center justify-center w-28 h-28">
         <div className="absolute inset-0 rounded-full border border-[var(--accent-border)] opacity-35 radar-wave-3" />
         <div className="absolute inset-3 rounded-full border border-[var(--accent-border)] opacity-50 radar-wave-2" />
@@ -24,10 +23,10 @@ export const RadarIdle: React.FC<RadarIdleProps> = ({
       </div>
 
       <div className="mt-3 text-center">
-        <h4 className="text-[13px] font-semibold text-[var(--text-primary)] font-sans">
+        <h4 className="text-[0.8125rem] font-semibold text-[var(--text-primary)] font-sans">
           {message}
         </h4>
-        <p className="mt-1 text-[11.5px] text-[var(--text-muted)] font-sans max-w-[230px]">
+        <p className="mt-1 text-[0.71875rem] text-[var(--text-muted)] font-sans max-w-[14.5rem]">
           {subMessage}
         </p>
       </div>

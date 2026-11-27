@@ -99,7 +99,16 @@ pub fn run() {
                         let _ = open_external_url("https://github.com/Acid-hastam/KojaRaft".to_string());
                     }
                     "quit" => {
-                        app.exit(0);
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.hide();
+                        }
+                        let monitor = app.state::<Arc<NetworkMonitor>>();
+                        let mikrotik = monitor.mikrotik();
+                        let app_handle = app.clone();
+                        std::thread::spawn(move || {
+                            mikrotik.cleanup_all_exit_rules();
+                            app_handle.exit(0);
+                        });
                     }
                     _ => {}
                 })

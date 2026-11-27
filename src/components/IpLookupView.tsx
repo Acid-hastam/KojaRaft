@@ -187,7 +187,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
         <div className="flex items-center gap-1.5">
           <Globe className="w-3.5 h-3.5 text-[var(--accent)]" />
           <span className="text-xs font-semibold text-[var(--text-primary)]">IP & DNS</span>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]">
+          <span className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]">
             ip-api.com
           </span>
         </div>
@@ -228,7 +228,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                 setQueryInput('');
                 if (activeQuery) runLookup('');
               }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               title="Reset to my IP"
             >
               ✕
@@ -267,7 +267,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
             <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--card-shadow)] space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-[10.5px] font-sans uppercase tracking-wider text-[var(--text-muted)] font-semibold">
+                  <span className="text-[0.65625rem] font-sans uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                     {activeQuery ? 'Target IP' : 'Public Exit IP'}
                   </span>
                   <div className="flex items-center gap-2 mt-0.5">
@@ -294,22 +294,22 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                 {/* Network Type Flags */}
                 <div className="flex flex-wrap items-center justify-end gap-1">
                   {ip.countryCode && (
-                    <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]">
+                    <span className="px-2 py-0.5 rounded-md text-[0.65625rem] font-mono font-semibold bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]">
                       {ip.countryCode}
                     </span>
                   )}
                   {ip.hosting && (
-                    <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium bg-[var(--warning-tint)] text-[var(--warning)] border border-[var(--warning-border)]">
+                    <span className="px-2 py-0.5 rounded-md text-[0.65625rem] font-mono font-medium bg-[var(--warning-tint)] text-[var(--warning)] border border-[var(--warning-border)]">
                       Hosting
                     </span>
                   )}
                   {ip.proxy && (
-                    <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger-border)]">
+                    <span className="px-2 py-0.5 rounded-md text-[0.65625rem] font-mono font-medium bg-[var(--danger-tint)] text-[var(--danger)] border border-[var(--danger-border)]">
                       Proxy
                     </span>
                   )}
                   {ip.mobile && (
-                    <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-medium bg-[var(--hybrid-tint)] text-[var(--hybrid)] border border-[var(--hybrid-border)]">
+                    <span className="px-2 py-0.5 rounded-md text-[0.65625rem] font-mono font-medium bg-[var(--hybrid-tint)] text-[var(--hybrid)] border border-[var(--hybrid-border)]">
                       Mobile
                     </span>
                   )}
@@ -317,16 +317,16 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
               </div>
 
               {/* Location & ISP Grid */}
-              <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-[var(--border-subtle)] text-[11.5px]">
+              <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-[var(--border-subtle)] text-[0.71875rem]">
                 <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1 text-[0.65625rem] text-[var(--text-muted)]">
                     <MapPin className="w-3 h-3 text-[var(--accent)]" />
                     <span>Location</span>
                   </div>
                   <div className="text-[var(--text-primary)] font-medium truncate">
                     {[ip.city, ip.regionName, ip.country].filter(Boolean).join(', ') || '—'}
                   </div>
-                  <div className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                  <div className="text-[0.65625rem] font-mono text-[var(--text-muted)]">
                     {ip.lat !== undefined && ip.lon !== undefined
                       ? `${ip.lat}, ${ip.lon}`
                       : '—'}
@@ -335,7 +335,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-1 text-[10.5px] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1 text-[0.65625rem] text-[var(--text-muted)]">
                     <Server className="w-3 h-3 text-[var(--accent)]" />
                     <span>ISP / Org</span>
                   </div>
@@ -346,7 +346,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     {ip.isp || ip.org || '—'}
                   </div>
                   <div
-                    className="text-[10.5px] font-mono text-[var(--text-muted)] truncate"
+                    className="text-[0.65625rem] font-mono text-[var(--text-muted)] truncate"
                     title={ip.as || ''}
                   >
                     {ip.as || ip.asname || '—'}
@@ -354,8 +354,8 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <div className="text-[10.5px] text-[var(--text-muted)]">Timezone</div>
-                  <div className="text-[var(--text-secondary)] font-mono text-[11px] truncate">
+                  <div className="text-[0.65625rem] text-[var(--text-muted)]">Timezone</div>
+                  <div className="text-[var(--text-secondary)] font-mono text-[0.6875rem] truncate">
                     {ip.timezone || '—'}{' '}
                     {ip.offset !== undefined && (
                       <span className="text-[var(--text-muted)]">({formatOffset(ip.offset)})</span>
@@ -364,8 +364,8 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
-                  <div className="text-[10.5px] text-[var(--text-muted)]">Region / Currency</div>
-                  <div className="text-[var(--text-secondary)] font-mono text-[11px] truncate">
+                  <div className="text-[0.65625rem] text-[var(--text-muted)]">Region / Currency</div>
+                  <div className="text-[var(--text-secondary)] font-mono text-[0.6875rem] truncate">
                     {[ip.continent, ip.currency].filter(Boolean).join(' · ') || '—'}
                   </div>
                 </div>
@@ -376,7 +376,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
             {!activeQuery && (
               <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--card-shadow)] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
+                  <div className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[var(--text-primary)]">
                     <Shield className="w-3.5 h-3.5 text-[var(--upload-color)]" />
                     <span>DNS Resolver (EDNS)</span>
                   </div>
@@ -384,7 +384,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     <button
                       type="button"
                       onClick={() => handleCopy('dns', dns.ip!)}
-                      className="flex items-center gap-1 text-[10.5px] font-mono text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                      className="flex items-center gap-1 text-[0.65625rem] font-mono text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
                     >
                       {copiedTarget === 'dns' ? (
                         <>
@@ -406,12 +406,12 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     <span className="text-[var(--upload-color)] font-semibold select-text">
                       {dns.ip || '—'}
                     </span>
-                    <span className="text-[var(--text-secondary)] font-sans text-[11.5px] truncate">
+                    <span className="text-[var(--text-secondary)] font-sans text-[0.71875rem] truncate">
                       {dns.geo || '—'}
                     </span>
                   </div>
                 ) : (
-                  <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                  <div className="text-[0.6875rem] text-[var(--text-muted)] font-mono">
                     {payload?.dns_error || 'DNS check unavailable'}
                   </div>
                 )}
@@ -422,7 +422,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
             {orderedIpObj && (
               <div className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-default)] overflow-hidden">
                 <div className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-secondary)]">
+                  <div className="flex items-center gap-1.5 text-[0.6875rem] font-mono text-[var(--text-secondary)]">
                     <Wifi className="w-3 h-3 text-[var(--accent)]" />
                     <span>ip-api.com/json</span>
                   </div>
@@ -431,7 +431,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     onClick={() =>
                       handleCopy('json-ip', JSON.stringify(orderedIpObj, null, 2))
                     }
-                    className="flex items-center gap-1 text-[10.5px] font-sans text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                    className="flex items-center gap-1 text-[0.65625rem] font-sans text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
                   >
                     {copiedTarget === 'json-ip' ? (
                       <>
@@ -446,7 +446,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     )}
                   </button>
                 </div>
-                <pre className="p-3 text-[11px] font-mono overflow-x-auto select-text">
+                <pre className="p-3 text-[0.6875rem] font-mono overflow-x-auto select-text">
                   {renderJsonLines(orderedIpObj)}
                 </pre>
               </div>
@@ -455,7 +455,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
             {payload?.dns_info && (
               <div className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-default)] overflow-hidden">
                 <div className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+                  <span className="text-[0.6875rem] font-mono text-[var(--text-secondary)]">
                     edns.ip-api.com/json
                   </span>
                   <button
@@ -463,7 +463,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     onClick={() =>
                       handleCopy('json-dns', JSON.stringify(payload.dns_info, null, 2))
                     }
-                    className="flex items-center gap-1 text-[10.5px] font-sans text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                    className="flex items-center gap-1 text-[0.65625rem] font-sans text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
                   >
                     {copiedTarget === 'json-dns' ? (
                       <>
@@ -478,7 +478,7 @@ export const IpLookupView: React.FC<IpLookupViewProps> = ({ onBack }) => {
                     )}
                   </button>
                 </div>
-                <pre className="p-3 text-[11px] font-mono overflow-x-auto select-text">
+                <pre className="p-3 text-[0.6875rem] font-mono overflow-x-auto select-text">
                   {renderJsonLines(payload.dns_info)}
                 </pre>
               </div>

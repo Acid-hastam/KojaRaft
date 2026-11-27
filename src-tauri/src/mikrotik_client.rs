@@ -140,6 +140,19 @@ fn parse_json_u64(val: Option<&serde_json::Value>) -> u64 {
     }
 }
 
+/// Match standardized KojaRaft comments like `"Added by KojaRaft | firefox.exe"`
+pub fn comment_matches_app(comment: &str, app_name: &str) -> bool {
+    let c = comment.trim().to_ascii_lowercase();
+    let app_lower = app_name.trim().to_ascii_lowercase();
+    if app_lower.is_empty() {
+        return false;
+    }
+    let app_stem = app_lower.strip_suffix(".exe").unwrap_or(&app_lower);
+    let pattern_full = format!("added by kojaraft | {}", app_lower);
+    let pattern_stem = format!("added by kojaraft | {}", app_stem);
+    c == pattern_full || c == pattern_stem || c.contains(&pattern_full)
+}
+
 /// Strip `:port` from IPv4 endpoints (e.g. `149.154.167.91:443` -> `149.154.167.91`)
 pub fn strip_port(ip_or_endpoint: &str) -> String {
     let trimmed = ip_or_endpoint.trim();
@@ -213,8 +226,18 @@ pub struct MikroTikClient {
 
 impl MikroTikClient {
     pub fn build_http_client() -> Result<reqwest::blocking::Client, String> {
+        Self::build_http_client_with_timeout(Duration::from_millis(2000))
+    }
+
+    pub fn build_cleanup_http_client() -> Result<reqwest::blocking::Client, String> {
+        Self::build_http_client_with_timeout(Duration::from_millis(8000))
+    }
+
+    fn build_http_client_with_timeout(
+        timeout: Duration,
+    ) -> Result<reqwest::blocking::Client, String> {
         reqwest::blocking::Client::builder()
-            .timeout(Duration::from_millis(2000))
+            .timeout(timeout)
             .danger_accept_invalid_certs(true)
             .build()
             .map_err(|e| format!("Failed to create HTTP client: {}", e))
@@ -222,6 +245,11 @@ impl MikroTikClient {
 
     pub fn new(config: MikroTikConfig) -> Result<Self, String> {
         let http = Self::build_http_client()?;
+        Ok(Self { config, http })
+    }
+
+    pub fn new_cleanup(config: MikroTikConfig) -> Result<Self, String> {
+        let http = Self::build_cleanup_http_client()?;
         Ok(Self { config, http })
     }
 
@@ -603,19 +631,30 @@ impl MikroTikClient {
     }
 
     /// On-App-Exit / Manual Auto Cleanup:
-    /// Queries GET /rest/ip/firewall/address-list, filters in Rust where `comment` contains
-    /// "Added by KojaRaft | <app_name>" (case-insensitive) and optionally `list == target_list`,
-    /// and deletes each entry by its `.id`. Returns deleted IPs as well as count.
+    /// Queries GET /rest/ip/firewall/address-list (filtered by `?list=` when target_list is provided,
+    /// with unfiltered fallback), matches `comment` == "Added by KojaRaft | <app_name>" (case-insensitive),
+    /// and deletes each matching entry by `.id`.
     pub fn cleanup_app_entries(
         &self,
         app_name: &str,
         target_list: Option<&str>,
     ) -> Result<usize, String> {
-        let addr_url = format!("{}/rest/ip/firewall/address-list", self.base_url());
-        let resp = self
-            .auth_request(self.http.get(&addr_url))
-            .send()
-            .map_err(|e| format!("Address list query failed: {}", e))?;
+        let base_addr_url = format!("{}/rest/ip/firewall/address-list", self.base_url());
+        let resp = if let Some(tl) = target_list.map(str::trim).filter(|s| !s.is_empty()) {
+            let encoded_list = tl.replace(' ', "%20");
+            let filtered_url = format!("{}?list={}", base_addr_url, encoded_list);
+            match self.auth_request(self.http.get(&filtered_url)).send() {
+                Ok(r) if r.status().is_success() => r,
+                _ => self
+                    .auth_request(self.http.get(&base_addr_url))
+                    .send()
+                    .map_err(|e| format!("Address list query failed: {}", e))?,
+            }
+        } else {
+            self.auth_request(self.http.get(&base_addr_url))
+                .send()
+                .map_err(|e| format!("Address list query failed: {}", e))?
+        };
 
         if !resp.status().is_success() {
             return Err(format!("Query returned {}", resp.status()));
@@ -625,21 +664,22 @@ impl MikroTikClient {
             .json()
             .map_err(|e| format!("Failed to parse address list JSON: {}", e))?;
 
-        let pattern = format!("added by kojaraft | {}", app_name.trim().to_ascii_lowercase());
-
         let mut count = 0;
         if let Some(arr) = val.as_array() {
             for item in arr {
-                let comment = item.get("comment").and_then(|v| v.as_str()).unwrap_or("");
+                let comment = item
+                    .get("comment")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
                 let item_list = item.get("list").and_then(|v| v.as_str()).unwrap_or("");
                 let item_id = item.get(".id").or_else(|| item.get("id")).and_then(|v| v.as_str());
 
-                if !comment.to_ascii_lowercase().contains(&pattern) {
+                if !comment_matches_app(comment, app_name) {
                     continue;
                 }
 
-                if let Some(tl) = target_list {
-                    if !item_list.eq_ignore_ascii_case(tl.trim()) {
+                if let Some(tl) = target_list.map(str::trim).filter(|s| !s.is_empty()) {
+                    if !item_list.eq_ignore_ascii_case(tl) {
                         continue;
                     }
                 }
@@ -1077,7 +1117,8 @@ impl MikroTikManager {
                 let target_list = rule.target_list.clone();
                 let synced_ips_clone = Arc::clone(&self.synced_ips);
                 let in_flight_clone = Arc::clone(&self.in_flight_ips);
-                let http_clone = self.http_client.clone();
+                let http_clone = MikroTikClient::build_cleanup_http_client()
+                    .unwrap_or_else(|_| self.http_client.clone());
 
                 std::thread::spawn(move || {
                     let client = MikroTikClient::with_http(cfg, http_clone);
@@ -1101,6 +1142,35 @@ impl MikroTikManager {
                     }
                 });
             }
+        }
+    }
+
+    /// Clean up all rules with `cleanup_on_exit` enabled when KojaRaft itself shuts down.
+    pub fn cleanup_all_exit_rules(&self) {
+        let cfg = self.config.read().clone();
+        if !cfg.enabled || cfg.host.trim().is_empty() {
+            return;
+        }
+
+        let targets: Vec<(String, String)> = cfg
+            .auto_sync_rules
+            .iter()
+            .filter(|(_, rule)| rule.enabled && rule.cleanup_on_exit && !rule.target_list.trim().is_empty())
+            .map(|(app, rule)| (app.clone(), rule.target_list.clone()))
+            .collect();
+
+        if targets.is_empty() {
+            return;
+        }
+
+        let http = MikroTikClient::build_cleanup_http_client()
+            .unwrap_or_else(|_| self.http_client.clone());
+        let client = MikroTikClient::with_http(cfg, http);
+
+        for (app_name, target_list) in targets {
+            let _ = client.cleanup_app_entries(&app_name, Some(&target_list));
+            self.synced_ips.write().retain(|(app, _), _| app != &app_name);
+            self.in_flight_ips.lock().retain(|(app, _), _| app != &app_name);
         }
     }
 
@@ -1155,5 +1225,12 @@ mod tests {
         assert!(matcher.matches(Ipv4Addr::new(149, 154, 167, 91)));
         assert!(matcher.matches(Ipv4Addr::new(198, 19, 12, 34)));
         assert!(!matcher.matches(Ipv4Addr::new(8, 8, 8, 8)));
+    }
+
+    #[test]
+    fn test_comment_matches_app_handles_exe_and_case() {
+        assert!(comment_matches_app("Added by KojaRaft | Firefox.exe", "firefox.exe"));
+        assert!(comment_matches_app("Added by KojaRaft | firefox", "firefox.exe"));
+        assert!(!comment_matches_app("Added by KojaRaft | other.exe", "firefox.exe"));
     }
 }

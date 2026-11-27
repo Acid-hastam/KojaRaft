@@ -42,7 +42,17 @@ pub fn toggle_maximize_window(window: Window) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn close_window(window: Window) -> Result<(), String> {
+pub async fn close_window(
+    window: Window,
+    monitor: State<'_, Arc<NetworkMonitor>>,
+) -> Result<(), String> {
+    // Hide immediately so UI closes instantaneously, then purge cleanup_on_exit MikroTik rules
+    let _ = window.hide();
+    let mikrotik = monitor.mikrotik();
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        mikrotik.cleanup_all_exit_rules();
+    })
+    .await;
     window.close().map_err(|e| e.to_string())
 }
 
@@ -206,7 +216,7 @@ pub fn remove_ip_from_mikrotik_list(
     if !cfg.enabled {
         return Err("MikroTik RouterOS integration is disabled in settings".to_string());
     }
-    let client = MikroTikClient::new(cfg)?;
+    let client = MikroTikClient::new_cleanup(cfg)?;
     let removed = client.remove_from_address_list(list_name.as_deref(), &ip)?;
     if removed > 0 {
         monitor.mikrotik().forget_synced_ip(&ip);
@@ -223,7 +233,7 @@ pub fn cleanup_app_mikrotik_entries(
     if !cfg.enabled {
         return Err("MikroTik RouterOS integration is disabled in settings".to_string());
     }
-    let client = MikroTikClient::new(cfg)?;
+    let client = MikroTikClient::new_cleanup(cfg)?;
     let deleted = client.cleanup_app_entries(&app_name, None)?;
     monitor.mikrotik().forget_synced_app(&app_name);
     Ok(deleted)

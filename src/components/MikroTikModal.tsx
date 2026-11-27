@@ -259,21 +259,21 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl shadow-[var(--modal-shadow)] w-full max-w-[420px] flex flex-col overflow-hidden text-[var(--text-primary)] ${
+        className={`bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl shadow-[var(--modal-shadow)] w-full max-w-[min(26.25rem,calc(100vw-2rem))] max-h-[86vh] flex flex-col overflow-hidden text-[var(--text-primary)] ${
           closing ? 'animate-modalOut' : 'animate-modalIn'
         }`}
       >
         {/* Header */}
-        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center justify-between">
+        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-border)] flex items-center justify-center">
               <Router className="w-4 h-4 text-[var(--accent)]" />
             </div>
             <div className="flex items-center gap-2">
-              <h2 className="font-sans font-semibold text-[13.5px] tracking-tight text-[var(--text-primary)]">
+              <h2 className="font-sans font-semibold text-[0.84375rem] tracking-tight text-[var(--text-primary)]">
                 MikroTik RouterOS
               </h2>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] rounded font-medium">
+              <span className="text-[0.625rem] font-mono px-1.5 py-0.5 bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] rounded font-medium">
                 v7 REST
               </span>
             </div>
@@ -290,10 +290,10 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-4 space-y-3.5 overflow-y-auto max-h-[75vh] text-xs font-sans">
+        <div className="p-4 space-y-3.5 overflow-y-auto flex-1 min-h-0 text-xs font-sans">
           {/* Master Enable Toggle */}
           <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-default)] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={`w-2 h-2 rounded-full flex-shrink-0 ${
                   config.enabled
@@ -301,11 +301,11 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                     : 'bg-[var(--text-faint)]'
                 }`}
               />
-              <div className="flex flex-col">
-                <span className="font-semibold text-[var(--text-primary)] text-xs">
+              <div className="flex flex-col min-w-0">
+                <span className="font-semibold text-[var(--text-primary)] text-xs truncate">
                   Gateway Engine
                 </span>
-                <span className="text-[11px] text-[var(--text-muted)]">
+                <span className="text-[0.6875rem] text-[var(--text-muted)]">
                   WAN telemetry & live split-routing
                 </span>
               </div>
@@ -314,7 +314,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
             <button
               type="button"
               onClick={() => setConfig((p) => ({ ...p, enabled: !p.enabled }))}
-              className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-all duration-150 ${
+              className={`w-9 h-5 flex items-center rounded-full p-0.5 flex-shrink-0 transition-all duration-150 ${
                 config.enabled
                   ? 'bg-[var(--accent)] justify-end'
                   : 'bg-[var(--bg-active-pill)] border border-[var(--border-default)] justify-start'
@@ -328,7 +328,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
           <div className="space-y-2">
             <div className="grid grid-cols-3 gap-2.5">
               <div className="col-span-2">
-                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1">
                   Router IP / Host
                 </label>
                 <input
@@ -341,7 +341,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               </div>
 
               <div>
-                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+                <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1">
                   Port
                 </label>
                 <input
@@ -364,7 +364,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               </div>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            <label className="flex items-center gap-2 cursor-pointer select-none text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               <input
                 type="checkbox"
                 checked={config.use_ssl}
@@ -383,7 +383,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                 }}
                 className="rounded border-[var(--border-default)] accent-[var(--accent)]"
               />
-              <Shield className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <Shield className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
               <span>Use HTTPS (accepts self-signed certificates)</span>
             </label>
           </div>
@@ -391,7 +391,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
           {/* Credentials */}
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+              <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1">
                 Username
               </label>
               <input
@@ -404,7 +404,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
             </div>
 
             <div>
-              <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1">
+              <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1">
                 Password
               </label>
               <input
@@ -420,14 +420,14 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
           {/* WAN Interface */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-[var(--text-secondary)] font-medium">
+              <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium">
                 WAN Interface
               </label>
               <button
                 type="button"
                 onClick={handleFetchInterfaces}
                 disabled={fetchingInterfaces}
-                className="text-[11px] text-[var(--accent)] hover:underline flex items-center gap-1"
+                className="text-[0.6875rem] text-[var(--accent)] hover:underline flex items-center gap-1"
               >
                 <RefreshCw className={`w-3 h-3 ${fetchingInterfaces ? 'animate-spin' : ''}`} />
                 <span>Scan</span>
@@ -457,7 +457,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
             )}
 
             {ifaceError && (
-              <p className="mt-1 text-[10.5px] font-mono text-[var(--danger)] truncate">
+              <p className="mt-1 text-[0.65625rem] font-mono text-[var(--danger)] truncate">
                 {ifaceError}
               </p>
             )}
@@ -466,16 +466,16 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
           {/* Address Lists Manager */}
           <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
+              <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
                 <Tag className="w-3 h-3 text-[var(--accent)]" />
                 <span>Address Lists</span>
               </label>
-              <span className="text-[10.5px] text-[var(--text-muted)] font-mono">
+              <span className="text-[0.65625rem] text-[var(--text-muted)] font-mono">
                 {config.custom_address_lists.length} lists
               </span>
             </div>
 
-            <div className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-lg p-2 min-h-[50px] flex flex-wrap gap-1.5 items-center">
+            <div className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-lg p-2 min-h-[3.125rem] flex flex-wrap gap-1.5 items-center">
               {config.custom_address_lists.map((listName) => {
                 const isDefault = config.default_target_list === listName;
                 return (
@@ -483,7 +483,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                     key={listName}
                     onClick={() => setConfig((p) => ({ ...p, default_target_list: listName }))}
                     title="Click to set as default target list"
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.6875rem] font-mono border cursor-pointer transition-colors ${
                       isDefault
                         ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent)]'
                         : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
@@ -507,7 +507,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               })}
 
               {config.custom_address_lists.length === 0 && (
-                <span className="text-[11px] text-[var(--text-muted)] italic">
+                <span className="text-[0.6875rem] text-[var(--text-muted)] italic">
                   No lists configured.
                 </span>
               )}
@@ -525,12 +525,12 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                   }
                 }}
                 placeholder="Add list name..."
-                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
+                className="flex-1 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
                 onClick={handleAddCustomList}
-                className="px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--accent-tint)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-[var(--accent)] rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors"
+                className="px-3 py-1.5 bg-[var(--bg-surface)] hover:bg-[var(--accent-tint)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-[var(--accent)] rounded-lg text-[0.6875rem] font-medium flex items-center gap-1 transition-colors flex-shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -539,7 +539,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <div>
-                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
+                <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
                   <Star className="w-3 h-3 text-[var(--accent)]" />
                   <span>Default List</span>
                 </label>
@@ -548,7 +548,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                   onChange={(e) =>
                     setConfig((p) => ({ ...p, default_target_list: e.target.value }))
                   }
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] font-mono text-[0.6875rem] focus:outline-none focus:border-[var(--accent)]"
                 >
                   {config.custom_address_lists.map((list) => (
                     <option key={list} value={list}>
@@ -559,7 +559,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
               </div>
 
               <div>
-                <label className="text-[11px] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
+                <label className="text-[0.6875rem] text-[var(--text-secondary)] font-medium block mb-1 flex items-center gap-1">
                   <Clock className="w-3 h-3 text-[var(--accent)]" />
                   <span>Entry TTL</span>
                 </label>
@@ -570,7 +570,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                     setConfig((p) => ({ ...p, default_timeout: e.target.value || null }))
                   }
                   placeholder="02:00:00"
-                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] placeholder-[var(--text-faint)] font-mono text-[0.6875rem] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
@@ -599,7 +599,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
 
             {testStatus && (
               <div
-                className={`mt-2.5 p-2.5 rounded-lg border text-[11px] font-mono animate-fadeIn ${
+                className={`mt-2.5 p-2.5 rounded-lg border text-[0.6875rem] font-mono animate-fadeIn ${
                   testStatus.connected
                     ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success)]'
                     : 'bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)]'
@@ -611,7 +611,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
                       <Check className="w-3.5 h-3.5" />
                       <span>Connected: {testStatus.identity || 'MikroTik'}</span>
                     </div>
-                    <div className="opacity-85 text-[10.5px]">
+                    <div className="opacity-85 text-[0.65625rem]">
                       RouterOS {testStatus.version} · {testStatus.board_name} ·{' '}
                       {testStatus.interfaces.length} interfaces
                     </div>
@@ -626,7 +626,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
             )}
 
             {saveError && (
-              <div className="mt-2.5 p-2.5 rounded-lg border bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)] text-[11px] font-mono flex items-start gap-1.5 animate-fadeIn">
+              <div className="mt-2.5 p-2.5 rounded-lg border bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)] text-[0.6875rem] font-mono flex items-start gap-1.5 animate-fadeIn">
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                 <span className="break-words">{saveError}</span>
               </div>
@@ -635,7 +635,7 @@ export const MikroTikModal: React.FC<MikroTikModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-t border-[var(--border-default)] flex items-center justify-between">
+        <div className="px-4 py-3 bg-[var(--bg-canvas)] border-t border-[var(--border-default)] flex items-center justify-between flex-shrink-0">
           <button
             type="button"
             onClick={onClose}

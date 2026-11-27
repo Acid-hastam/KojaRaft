@@ -275,7 +275,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
       case 'MT_VPN':
         return (
           <span
-            className="px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase rounded bg-[var(--accent-tint-strong)] text-[var(--accent)] border border-[var(--accent-border)] flex-shrink-0"
+            className="px-1.5 py-0.5 text-[0.625rem] font-mono font-semibold uppercase rounded bg-[var(--accent-tint-strong)] text-[var(--accent)] border border-[var(--accent-border)] flex-shrink-0"
             title="MikroTik VPN address list"
           >
             MT-VPN
@@ -284,7 +284,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
       case 'MT_DIR':
         return (
           <span
-            className="px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] border border-[var(--border-default)] flex-shrink-0"
+            className="px-1.5 py-0.5 text-[0.625rem] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-secondary)] border border-[var(--border-default)] flex-shrink-0"
             title="MikroTik Direct address list"
           >
             MT-Direct
@@ -292,25 +292,25 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
         );
       case 'VPN':
         return (
-          <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase rounded bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] flex-shrink-0">
+          <span className="px-1.5 py-0.5 text-[0.625rem] font-mono font-semibold uppercase rounded bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] flex-shrink-0">
             VPN
           </span>
         );
       case 'DIRECT':
         return (
-          <span className="px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-muted)] border border-[var(--border-subtle)] flex-shrink-0">
+          <span className="px-1.5 py-0.5 text-[0.625rem] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-muted)] border border-[var(--border-subtle)] flex-shrink-0">
             Direct
           </span>
         );
       case 'HYBRID':
         return (
-          <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase rounded bg-[var(--hybrid-tint)] text-[var(--hybrid)] border border-[var(--hybrid-border)] flex-shrink-0">
+          <span className="px-1.5 py-0.5 text-[0.625rem] font-mono font-semibold uppercase rounded bg-[var(--hybrid-tint)] text-[var(--hybrid)] border border-[var(--hybrid-border)] flex-shrink-0">
             Hybrid
           </span>
         );
       case 'IDLE':
         return (
-          <span className="px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-faint)] border border-[var(--border-subtle)] flex-shrink-0">
+          <span className="px-1.5 py-0.5 text-[0.625rem] font-mono font-medium uppercase rounded bg-[var(--bg-surface-alt)] text-[var(--text-faint)] border border-[var(--border-subtle)] flex-shrink-0">
             Idle
           </span>
         );
@@ -356,7 +356,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
 
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`text-[13px] truncate font-sans tracking-tight transition-colors ${
+              className={`text-[0.8125rem] truncate font-sans tracking-tight transition-colors ${
                 isExpanded || isTrafficActive
                   ? 'text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-secondary)] font-medium'
@@ -394,7 +394,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                 ↑ {formatSpeed(process.upload_speed)}
               </span>
             </div>
-            <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            <span className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5">
               {formatBytes(totalSession)}
             </span>
           </div>
@@ -421,13 +421,13 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
           {shouldRenderDrawer && (
             <div className="bg-[var(--bg-canvas)] px-3.5 py-3 border-t border-[var(--border-default)] space-y-2.5">
               {/* Metadata Bar */}
-              <div className="flex items-center justify-between text-[11px] font-mono">
+              <div className="flex items-center justify-between text-[0.6875rem] font-mono">
                 <span className="text-[var(--text-muted)]">
                   PID <span className="text-[var(--text-primary)] font-semibold">{process.pid}</span>{' '}
                   · <span className="text-[var(--text-primary)]">{process.active_sockets}</span>{' '}
                   socket{process.active_sockets !== 1 ? 's' : ''}
                 </span>
-                <span className="text-[10.5px] font-sans font-medium text-[var(--text-secondary)]">
+                <span className="text-[0.65625rem] font-sans font-medium text-[var(--text-secondary)]">
                   {process.route_type === 'MT_VPN'
                     ? 'MikroTik VPN'
                     : process.route_type === 'MT_DIR'
@@ -443,7 +443,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
               {/* Executable Path */}
               {process.exe_path && (
                 <div
-                  className="text-[10.5px] font-mono text-[var(--text-muted)] truncate bg-[var(--bg-surface)] px-2.5 py-1.5 rounded-md border border-[var(--border-subtle)]"
+                  className="text-[0.65625rem] font-mono text-[var(--text-muted)] truncate bg-[var(--bg-surface)] px-2.5 py-1.5 rounded-md border border-[var(--border-subtle)]"
                   title={process.exe_path}
                 >
                   {process.exe_path}
@@ -455,46 +455,59 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Router className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                    <span className="text-[11.5px] font-sans font-medium text-[var(--text-primary)] truncate">
+                    <span className="text-[0.71875rem] font-sans font-medium text-[var(--text-primary)] truncate">
                       Auto-sync to MikroTik
                     </span>
                     {autoSyncEnabled && (
                       <span
-                        className="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-semibold uppercase bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]"
+                        className="px-1.5 py-0.5 rounded text-[0.59375rem] font-mono font-semibold uppercase bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)] flex-shrink-0"
                         title={`Auto-sync → ${autoSyncList}`}
                       >
                         Sync
                       </span>
                     )}
                     {!mikrotikEnabled && (
-                      <span className="text-[10px] text-[var(--text-faint)] font-sans">
+                      <span className="text-[0.625rem] text-[var(--text-faint)] font-sans flex-shrink-0">
                         (Router off)
                       </span>
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleToggleAutoSync}
-                    className={`w-8 h-[18px] flex items-center rounded-full p-0.5 transition-all duration-150 ${
-                      autoSyncEnabled
-                        ? 'bg-[var(--accent)] justify-end'
-                        : 'bg-[var(--bg-active-pill)] border border-[var(--border-default)] justify-start'
-                    }`}
-                    title="Auto-dispatch remote IPs to MikroTik"
-                  >
-                    <span className="w-3.5 h-3.5 rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform duration-150" />
-                  </button>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleManualPurgeRouterEntries}
+                      disabled={cleaningUp || !mikrotikEnabled}
+                      className="px-2 py-0.5 rounded-md bg-[var(--danger-tint)] border border-[var(--danger-border)] text-[var(--danger)] hover:opacity-85 disabled:opacity-40 flex items-center gap-1 text-[0.65625rem] font-sans font-medium transition-opacity"
+                      title="Remove synced entries for this app from router"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>{cleaningUp ? 'Purging...' : 'Purge'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleAutoSync}
+                      className={`w-8 h-[1.125rem] flex items-center rounded-full p-0.5 transition-all duration-150 ${
+                        autoSyncEnabled
+                          ? 'bg-[var(--accent)] justify-end'
+                          : 'bg-[var(--bg-active-pill)] border border-[var(--border-default)] justify-start'
+                      }`}
+                      title="Auto-dispatch remote IPs to MikroTik"
+                    >
+                      <span className="w-3.5 h-3.5 rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform duration-150" />
+                    </button>
+                  </div>
                 </div>
 
                 {autoSyncEnabled && (
-                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)] text-[11px] font-mono animate-fadeIn">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[var(--text-muted)] font-sans">Target list</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[0.6875rem] font-mono animate-fadeIn">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[var(--text-muted)] font-sans">List</span>
                       <select
                         value={autoSyncList}
                         onChange={handleTargetListChange}
-                        className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-md px-2 py-1 text-[var(--text-primary)] font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]"
+                        className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-md px-2 py-1 text-[var(--text-primary)] font-mono text-[0.6875rem] focus:outline-none focus:border-[var(--accent)]"
                       >
                         {availableLists.map((l) => (
                           <option key={l} value={l}>
@@ -504,43 +517,30 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                       </select>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 font-sans">
-                      <label className="flex items-center gap-1.5 cursor-pointer select-none text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px]">
-                        <input
-                          type="checkbox"
-                          checked={cleanupOnExit}
-                          onChange={handleToggleCleanupOnExit}
-                          className="rounded border-[var(--border-default)] accent-[var(--accent)]"
-                        />
-                        <span>Clean on exit</span>
-                      </label>
-
-                      <button
-                        type="button"
-                        onClick={handleManualPurgeRouterEntries}
-                        disabled={cleaningUp || !mikrotikEnabled}
-                        className="text-[var(--danger)] hover:underline disabled:opacity-45 flex items-center gap-1 text-[11px] transition-opacity"
-                        title="Remove synced entries for this app from router"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>{cleaningUp ? 'Purging...' : 'Purge'}</span>
-                      </button>
-                    </div>
+                    <label className="flex items-center gap-1.5 cursor-pointer select-none font-sans text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[0.6875rem]">
+                      <input
+                        type="checkbox"
+                        checked={cleanupOnExit}
+                        onChange={handleToggleCleanupOnExit}
+                        className="rounded border-[var(--border-default)] accent-[var(--accent)]"
+                      />
+                      <span>Clean on exit</span>
+                    </label>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[0.6875rem]">
                   <span className="text-[var(--text-secondary)] font-sans font-medium flex items-center gap-1.5">
                     <span>Sockets</span>
                     <span className="text-[var(--text-muted)] font-mono">
-                      ({process.top_endpoints.length})
+                      ({displayedEndpoints.length})
                     </span>
                   </span>
 
                   <button
                     type="button"
                     onClick={() => setShowLiveTraffic((prev) => !prev)}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10.5px] font-sans font-medium transition-all duration-150 ${
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[0.65625rem] font-sans font-medium transition-all duration-150 ${
                       showLiveTraffic
                         ? 'bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]'
                         : 'bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
@@ -556,7 +556,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
               {/* Global Feedback */}
               {mtFeedback && mtFeedback.remote === '__global__' && (
                 <div
-                  className={`px-2.5 py-1.5 rounded-md text-[11px] font-mono flex items-center gap-1.5 border animate-fadeIn ${
+                  className={`px-2.5 py-1.5 rounded-md text-[0.6875rem] font-mono flex items-center gap-1.5 border animate-fadeIn ${
                     mtFeedback.isError
                       ? 'bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)]'
                       : 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success)]'
@@ -574,7 +574,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
               {/* Socket Endpoints */}
               <div className="space-y-1.5">
                 {displayedEndpoints.length === 0 ? (
-                  <div className="text-[11px] text-[var(--text-muted)] italic py-1">
+                  <div className="text-[0.6875rem] text-[var(--text-muted)] italic py-1">
                     No active sockets.
                   </div>
                 ) : (
@@ -602,7 +602,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                       >
                         <div
                           onClick={(e) => handleCopyIp(ep.remote, e)}
-                          className="flex items-center justify-between text-[11px] font-mono py-1.5 px-2.5 cursor-pointer group gap-2"
+                          className="flex items-center justify-between text-[0.6875rem] font-mono py-1.5 px-2.5 cursor-pointer group gap-2"
                           title="Copy endpoint"
                         >
                           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -628,7 +628,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                             </span>
 
                             {isCopied ? (
-                              <span className="text-[var(--accent)] text-[10px] flex items-center gap-0.5 font-sans px-1.5 py-0.5 rounded bg-[var(--accent-tint)] border border-[var(--accent-border)] flex-shrink-0 animate-fadeIn">
+                              <span className="text-[var(--accent)] text-[0.625rem] flex items-center gap-0.5 font-sans px-1.5 py-0.5 rounded bg-[var(--accent-tint)] border border-[var(--accent-border)] flex-shrink-0 animate-fadeIn">
                                 <Check className="w-2.5 h-2.5" /> Copied
                               </span>
                             ) : (
@@ -654,7 +654,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                                     setActiveMtMenuRemote(isMtMenuOpen ? null : ep.remote);
                                   }}
                                   title="Add IP to MikroTik list"
-                                  className="flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--accent-tint)] hover:bg-[var(--accent-tint-strong)] border border-[var(--accent-border)] text-[var(--accent)] rounded text-[9.5px] font-sans font-semibold transition-colors"
+                                  className="flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--accent-tint)] hover:bg-[var(--accent-tint-strong)] border border-[var(--accent-border)] text-[var(--accent)] rounded text-[0.59375rem] font-sans font-semibold transition-colors"
                                 >
                                   <Plus className="w-2.5 h-2.5" />
                                   <span>MT</span>
@@ -675,7 +675,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                                     handleRemoveFromMikroTik(ep.remote, e);
                                   }}
                                   title="Remove IP from MikroTik lists"
-                                  className="flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--danger-tint)] hover:opacity-85 border border-[var(--danger-border)] text-[var(--danger)] rounded text-[9.5px] font-sans font-semibold transition-opacity"
+                                  className="flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--danger-tint)] hover:opacity-85 border border-[var(--danger-border)] text-[var(--danger)] rounded text-[0.59375rem] font-sans font-semibold transition-opacity"
                                 >
                                   <Minus className="w-2.5 h-2.5" />
                                   <span>MT</span>
@@ -684,13 +684,13 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                             )}
 
                             {ep.protocol === 'UDP' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9.5px] font-medium uppercase bg-[var(--bg-surface-alt)] text-[var(--text-faint)] border border-[var(--border-subtle)]">
+                              <span className="px-1.5 py-0.5 rounded text-[0.59375rem] font-medium uppercase bg-[var(--bg-surface-alt)] text-[var(--text-faint)] border border-[var(--border-subtle)]">
                                 UDP
                               </span>
                             )}
 
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold uppercase ${
+                              className={`px-1.5 py-0.5 rounded text-[0.59375rem] font-semibold uppercase ${
                                 ep.is_vpn
                                   ? 'bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-border)]'
                                   : 'bg-[var(--bg-surface-alt)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
@@ -703,14 +703,14 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
 
                         {/* Per-IP Live Traffic */}
                         {showLiveTraffic && (
-                          <div className="px-2.5 py-1.5 bg-[var(--bg-surface-alt)] border-t border-[var(--border-subtle)] flex items-center justify-between text-[10.5px] font-mono tabular-nums animate-fadeIn">
+                          <div className="px-2.5 py-1.5 bg-[var(--bg-surface-alt)] border-t border-[var(--border-subtle)] flex items-center justify-between text-[0.65625rem] font-mono tabular-nums animate-fadeIn">
                             {isClosed ? (
                               <span className="text-[var(--text-muted)] italic">Closed</span>
                             ) : hasTrafficData ? (
                               <div className="flex items-center gap-2.5">
                                 {ep.is_estimated && (
                                   <span
-                                    className="text-[var(--text-faint)] text-[9.5px]"
+                                    className="text-[var(--text-faint)] text-[0.59375rem]"
                                     title="Estimated (elevate to Admin for exact EStats)"
                                   >
                                     ~est
@@ -736,7 +736,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-[var(--text-muted)] font-sans text-[10.5px]">
+                              <span className="text-[var(--text-muted)] font-sans text-[0.65625rem]">
                                 {!isElevated ? 'Admin needed for EStats' : 'Idle (0 B/s)'}
                               </span>
                             )}
@@ -753,7 +753,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                         {/* Endpoint Feedback */}
                         {feedback && (
                           <div
-                            className={`px-2.5 py-1.5 text-[10.5px] font-mono flex items-center gap-1.5 border-t animate-fadeIn ${
+                            className={`px-2.5 py-1.5 text-[0.65625rem] font-mono flex items-center gap-1.5 border-t animate-fadeIn ${
                               feedback.isError
                                 ? 'bg-[var(--danger-tint)] border-[var(--danger-border)] text-[var(--danger)]'
                                 : 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success)]'
@@ -772,7 +772,7 @@ export const ProcessRow: React.FC<ProcessRowProps> = memo(({
                         {isMtMenuOpen && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="px-2.5 py-2 bg-[var(--bg-surface-alt)] border-t border-[var(--border-subtle)] rounded-b-lg flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono animate-fadeIn"
+                            className="px-2.5 py-2 bg-[var(--bg-surface-alt)] border-t border-[var(--border-subtle)] rounded-b-lg flex flex-wrap items-center gap-1.5 text-[0.65625rem] font-mono animate-fadeIn"
                           >
                             <div className="flex items-center gap-1 text-[var(--text-muted)] mr-0.5 font-sans">
                               <Router className="w-3 h-3 text-[var(--accent)]" />
